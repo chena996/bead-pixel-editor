@@ -1,0 +1,15 @@
+# 系统与编辑器临时文件
+Thumbs.db
+desktop.ini
+.DS_Store
+*.swp
+*~
+
+# 本地测试产物
+test_*.py
+tmp_*.png
+s_*.png
+_tmp_*
+
+# 含内部部署信息，不公开
+docs/拼豆编辑器-安全修复与防拷贝改造方案.md

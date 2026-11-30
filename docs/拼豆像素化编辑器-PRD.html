@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>拼豆像素化图片编辑工具 · 产品需求文档 v1.0</title>
+<style>
+:root{
+  --paper:#FBFAF6;
+  --paper-2:#F4F1E9;
+  --ink:#1F2421;
+  --ink-2:#4A534D;
+  --ink-3:#78817B;
+  --line:#E2DED2;
+  --line-strong:#CFCABC;
+  --accent:#D9542B;
+  --accent-soft:#FBEDE7;
+  --green:#2F6B5C;
+  --green-soft:#E8F1EC;
+  --blue:#2E5C8A;
+  --blue-soft:#E8EFF6;
+  --warn:#8A5A12;
+  --warn-soft:#FBF1DC;
+  --radius:14px;
+  --mono:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--sans);font-size:16px;line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:radial-gradient(#D9542B14 1px,transparent 1px);
+  background-size:18px 18px;
+  mask-image:linear-gradient(180deg,#0006,#0000 55%);
+}
+a{color:var(--green);text-decoration:none;border-bottom:1px solid #2F6B5C55}
+a:hover{border-bottom-color:var(--green)}
+h1,h2,h3,h4{margin:0;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+p{margin:0 0 1em}
+strong{font-weight:700}
+ul,ol{margin:0 0 1em;padding-left:1.3em}
+li{margin:.35em 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.6}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:var(--paper-2);font-weight:700;color:var(--ink-2);font-size:13px;letter-spacing:.03em;white-space:nowrap}
+td code,th code,p code{font-family:var(--mono);font-size:.88em;background:#EDEAE1;padding:1px 5px;border-radius:4px}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;
+  padding:12px clamp(16px,3vw,34px);
+  background:#FBFAF6F2;backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{display:grid;grid-template-columns:repeat(3,5px);gap:2px;flex:none}
+.brand-mark i{width:5px;height:5px;border-radius:1px;display:block}
+.brand-title{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand-sub{font-size:12px;color:var(--ink-3);margin-left:2px;white-space:nowrap}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.pill{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line-strong);color:var(--ink-2);background:#fff;white-space:nowrap}
+.pill.accent{background:var(--accent-soft);border-color:#E9C4B7;color:#A63C19}
+.btn{
+  font:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:9px;
+  border:1px solid var(--ink);background:var(--ink);color:#fff;cursor:pointer;white-space:nowrap;
+}
+.btn:hover{background:#000}
+.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line-strong)}
+.btn.ghost:hover{background:var(--paper-2)}
+
+/* ---------- shell ---------- */
+.shell{position:relative;z-index:1;display:grid;grid-template-columns:248px minmax(0,1fr);gap:0;max-width:1440px;margin:0 auto}
+.toc{
+  position:sticky;top:57px;align-self:start;height:calc(100vh - 57px);overflow-y:auto;
+  padding:28px 18px 40px 26px;border-right:1px solid var(--line);
+}
+.toc h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:12px}
+.toc a{
+  display:block;font-size:13.5px;color:var(--ink-2);padding:7px 10px;border-radius:7px;
+  border:0;border-left:2px solid transparent;line-height:1.4;
+}
+.toc a:hover{background:var(--paper-2);color:var(--ink)}
+.toc a.active{background:var(--accent-soft);color:#A63C19;border-left-color:var(--accent);font-weight:600}
+.toc a .num{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);margin-right:6px}
+.toc-group{margin-bottom:14px}
+.toc-group-label{font-size:10.5px;font-weight:700;letter-spacing:.1em;color:var(--ink-3);padding:10px 10px 4px;text-transform:uppercase}
+main{padding:0 clamp(20px,4vw,56px) 80px;min-width:0}
+.content{max-width:900px;margin:0 auto}
+
+/* ---------- cover ---------- */
+.cover{padding:clamp(34px,6vw,72px) 0 40px;border-bottom:1px solid var(--line)}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:18px}
+.eyebrow::before{content:"";width:28px;height:2px;background:var(--accent)}
+.cover h1{font-size:clamp(30px,4.6vw,48px);line-height:1.15;letter-spacing:-.025em;max-width:15em}
+.cover .lede{font-size:clamp(16px,1.8vw,18px);color:var(--ink-2);max-width:38em;margin-top:18px;line-height:1.7}
+.meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:30px}
+.meta-grid>div{background:#fff;padding:12px 16px}
+.meta-grid .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin-bottom:3px}
+.meta-grid .v{font-size:14px;font-weight:600}
+.bead-strip{display:flex;flex-wrap:wrap;gap:5px;margin-top:26px}
+.bead-strip i{width:16px;height:16px;border-radius:50%;display:block;box-shadow:inset 0 -2px 0 #00000022,0 0 0 1px #0000000d}
+
+/* ---------- sections ---------- */
+section.doc{padding:46px 0 10px;border-bottom:1px solid var(--line)}
+section.doc:last-of-type{border-bottom:0}
+.sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.sec-num{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:700;letter-spacing:.04em;flex:none}
+.sec-head h2{font-size:clamp(22px,2.6vw,30px);letter-spacing:-.02em}
+.sec-kicker{color:var(--ink-3);font-size:13.5px;margin:0 0 24px}
+h3.sub{font-size:18px;margin:34px 0 12px;padding-top:6px}
+h4.sub2{font-size:15.5px;margin:24px 0 8px;color:var(--ink)}
+.lead{font-size:17px;color:var(--ink-2);line-height:1.75}
+
+/* ---------- components ---------- */
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin:18px 0;box-shadow:0 1px 0 #1F242108}
+.card.tight{padding:16px 18px}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.card-head h4{margin:0;font-size:15px}
+.card-head .tag{font-family:var(--mono);font-size:11px;font-weight:700;padding:3px 8px;border-radius:5px;background:var(--paper-2);color:var(--ink-2)}
+.callout{border-radius:var(--radius);padding:16px 18px;margin:18px 0;font-size:14.5px;border:1px solid;line-height:1.7}
+.callout.assume{background:var(--warn-soft);border-color:#E8D3A6;color:#6E4A10}
+.callout.assume .label{display:block;font-size:11px;letter-spacing:.1em;font-weight:700;margin-bottom:4px;color:var(--warn)}
+.callout.decision{background:var(--green-soft);border-color:#C4DBCF;color:#204A40}
+.callout.decision .label{display:block;font-size:11px;letter-spacing:.1em;font-weight:700;margin-bottom:4px;color:var(--green)}
+.callout.privacy{background:var(--blue-soft);border-color:#C6D8E8;color:#22405C}
+.callout.privacy .label{display:block;font-size:11px;letter-spacing:.1em;font-weight:700;margin-bottom:4px;color:var(--blue)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:#fff;margin:16px 0}
+.table-wrap table{min-width:560px}
+.table-wrap table th:first-child,.table-wrap table td:first-child{padding-left:16px}
+.table-wrap table th:last-child,.table-wrap table td:last-child{padding-right:16px}
+.table-wrap tr:last-child td{border-bottom:0}
+.note{font-size:12.5px;color:var(--ink-3);margin-top:8px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+
+/* flow */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:18px 0}
+.flow .step{flex:1 1 120px;min-width:112px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;position:relative}
+.flow .step b{display:block;font-size:13px;margin-bottom:2px}
+.flow .step span{font-size:12px;color:var(--ink-3);line-height:1.45;display:block}
+.flow .arrow{align-self:center;color:var(--ink-3);font-size:14px;flex:none}
+.flow .step.is-key{border-color:#E4B6A4;background:var(--accent-soft)}
+
+/* feature block */
+.feature{border:1px solid var(--line);border-radius:var(--radius);background:#fff;margin:22px 0;overflow:hidden}
+.feature-head{display:flex;align-items:flex-start;gap:12px;padding:18px 22px;background:linear-gradient(180deg,#fff, #FBFAF6);border-bottom:1px solid var(--line)}
+.feature-id{font-family:var(--mono);font-size:11.5px;font-weight:700;color:#fff;background:var(--ink);padding:4px 8px;border-radius:6px;flex:none;letter-spacing:.04em;margin-top:2px}
+.feature-head h3{font-size:18px;margin:0}
+.feature-head p{margin:3px 0 0;font-size:13.5px;color:var(--ink-3);line-height:1.5}
+.feature-body{padding:18px 22px 22px}
+.feature-body h4{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:18px 0 8px}
+.feature-body h4:first-child{margin-top:0}
+.feature-body p{font-size:15px}
+.feature-body ul{font-size:14.5px}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 14px;font-size:14px;margin:10px 0 4px}
+.kv dt{color:var(--ink-3);font-size:12.5px;padding-top:2px}
+.kv dd{margin:0}
+
+/* ---------- wireframes ---------- */
+.wf-frame{border:1px solid var(--line-strong);border-radius:18px;background:var(--paper-2);padding:16px;margin:16px 0}
+.wf-cap{text-align:center;font-size:11.5px;color:var(--ink-3);margin-top:8px}
+.phone{width:100%;max-width:300px;margin:0 auto;background:#fff;border:1px solid #C9C4B6;border-radius:26px;padding:8px;box-shadow:0 8px 24px #1F242114}
+.phone-screen{border-radius:19px;overflow:hidden;background:#F7F5EF;border:1px solid #E6E2D6;display:flex;flex-direction:column;height:480px}
+.p-status{height:22px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:9px;color:#5C655F;background:#fff}
+.p-nav{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid #ECE7DA;font-size:12px;font-weight:700}
+.p-nav .back{color:#7B837D;font-size:14px}
+.p-canvas{flex:1;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.p-pattern{flex:1;border:1px solid #E1DCCD;border-radius:10px;background:
+  repeating-conic-gradient(#F1EEE5 0 25%, #F8F6EF 0 50%) 0 0/12px 12px;
+  display:flex;align-items:center;justify-content:center;padding:8px}
+.p-pattern canvas{max-width:100%;max-height:100%;height:auto;border-radius:4px;box-shadow:0 2px 6px #0000001A}
+.p-legend{display:flex;gap:5px;flex-wrap:wrap;padding:2px 0}
+.p-legend span{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-family:var(--mono);color:#4A534D;background:#fff;border:1px solid #E4DFD2;border-radius:4px;padding:2px 4px}
+.p-legend i{width:8px;height:8px;border-radius:2px;display:block}
+.p-tabs{display:flex;background:#fff;border-top:1px solid #ECE7DA}
+.p-tabs div{flex:1;text-align:center;font-size:10.5px;padding:8px 0 6px;color:#7B837D;border-top:2px solid transparent}
+.p-tabs div.on{color:#A63C19;border-top-color:var(--accent);font-weight:700}
+.p-bar{padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #ECE7DA;display:flex;gap:8px;align-items:center}
+.p-bar .main-btn{flex:1;background:var(--ink);color:#fff;text-align:center;font-size:12px;font-weight:700;border-radius:8px;padding:9px 0}
+.p-bar .ghost-btn{border:1px solid #D8D3C5;border-radius:8px;padding:9px 12px;font-size:11px;color:#4A534D}
+.p-hint{font-size:9.5px;color:#8B938D;text-align:center}
+
+.desktop-wf{background:#fff;border:1px solid #C9C4B6;border-radius:12px;overflow:hidden;box-shadow:0 8px 24px #1F242114}
+.dw-titlebar{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#F1EEE6;border-bottom:1px solid #DDD8C9;font-size:10.5px;color:#6B746E}
+.dw-dots{display:flex;gap:4px;margin-right:8px}
+.dw-dots i{width:7px;height:7px;border-radius:50%;background:#CFCABC;display:block}
+.dw-body{display:grid;grid-template-columns:1fr 190px;height:340px}
+.dw-main{padding:12px;display:flex;flex-direction:column;gap:8px;background:#F7F5EF;min-width:0}
+.dw-toolbar{display:flex;gap:5px;flex-wrap:wrap}
+.dw-chip{font-size:9px;padding:3px 7px;border:1px solid #DDD8C9;border-radius:5px;background:#fff;color:#5C655F}
+.dw-chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.dw-canvas{flex:1;background:#fff;border:1px solid #E1DCCD;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:8px;min-height:0}
+.dw-canvas canvas{max-width:100%;max-height:100%}
+.dw-side{border-left:1px solid #ECE7DA;background:#fff;padding:12px;font-size:10px;overflow:hidden}
+.dw-side h5{margin:0 0 6px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#8B938D}
+.dw-row{display:flex;justify-content:space-between;border-bottom:1px dashed #EAE5D8;padding:4px 0;color:#4A534D}
+.dw-row i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:4px}
+.dw-sec{margin-bottom:12px}
+.dw-pills{display:flex;flex-wrap:wrap;gap:4px}
+.dw-pills span{font-size:9px;border:1px solid #DDD8C9;border-radius:4px;padding:2px 5px;color:#5C655F}
+
+/* sample pattern panel */
+.pattern-demo{border:1px solid var(--line);border-radius:var(--radius);background:#FFF;margin:18px 0;overflow:hidden}
+.pd-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--paper-2)}
+.pd-head .t{font-size:13.5px;font-weight:700}
+.pd-head .s{font-size:11.5px;color:var(--ink-3)}
+.pd-body{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:0}
+.pd-canvas-wrap{overflow:auto;padding:14px;background:#FCFBF7}
+.pd-canvas-wrap canvas{display:block;margin:0 auto}
+.pd-legend{border-left:1px solid var(--line);padding:12px;background:#fff}
+.pd-legend h5{margin:0 0 8px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.leg-item{display:grid;grid-template-columns:14px 1fr auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line);font-size:11.5px}
+.leg-item i{width:14px;height:14px;border-radius:3px;display:block;box-shadow:inset 0 0 0 1px #00000012}
+.leg-item .code{font-family:var(--mono);font-weight:700;color:var(--ink-2)}
+.leg-item .hex{font-family:var(--mono);font-size:9.5px;color:var(--ink-3);display:block}
+.leg-item .n{font-family:var(--mono);font-size:10.5px;color:var(--ink-2)}
+
+/* board map */
+.board-map{display:grid;gap:6px;margin:8px auto;max-width:420px}
+.board-cell{aspect-ratio:1;border:1px solid #C9C4B6;border-radius:5px;background:
+  repeating-linear-gradient(0deg,#F3EFE5 0 1px,transparent 1px 7px),
+  repeating-linear-gradient(90deg,#F3EFE5 0 1px,transparent 1px 7px),#FCFBF7;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;color:#6B746E;position:relative}
+.board-cell b{font-size:11px;color:var(--ink)}
+.board-cell.partial{background:repeating-linear-gradient(135deg,#FBEDE7 0 6px,#F8E2D8 6px 12px)}
+.board-cell .sz{font-size:8px;color:#8B938D}
+.seam-legend{display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--ink-3);margin-top:10px;flex-wrap:wrap}
+.seam-legend span{display:inline-flex;align-items:center;gap:5px}
+.seam-legend i{width:12px;height:12px;border:1px solid #C9C4B6;border-radius:3px;display:block}
+
+/* exported sheet sample */
+.sheet-wrap{background:var(--paper-2);border:1px solid var(--line);border-radius:var(--radius);padding:22px;margin:20px 0 10px;display:flex;justify-content:center}
+.sheet{width:100%;max-width:640px;aspect-ratio:1/1.414;background:#fff;border:1px solid #E4DFD2;box-shadow:0 10px 28px #1F242118;padding:24px 24px 16px;display:flex;flex-direction:column;gap:12px}
+.sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;border-bottom:1px solid #DDD8C9;padding-bottom:10px}
+.sheet-kicker{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-bottom:3px}
+.sheet-head h3{margin:0;font-size:17px}
+.sheet-meta{display:flex;gap:14px;flex:none;text-align:right}
+.sheet-meta>div{display:flex;flex-direction:column;gap:1px}
+.sheet-meta span{font-size:9px;letter-spacing:.05em;color:var(--ink-3)}
+.sheet-meta b{font-size:12.5px;font-family:var(--mono);font-weight:700}
+.sheet-canvas{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.sheet-canvas canvas{display:block;max-width:100%;max-height:100%}
+.sheet-foot{border-top:1px solid #DDD8C9;padding-top:9px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.sheet-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:3px 10px}
+.sheet-leg{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--ink-2)}
+.sheet-leg i{width:9px;height:9px;border-radius:2px;flex:none;box-shadow:inset 0 0 0 1px #00000014}
+.sheet-leg b{font-family:var(--mono);font-size:10px;font-weight:700}
+.sheet-leg span{font-family:var(--mono);font-size:9px;color:var(--ink-3);white-space:nowrap}
+.sheet-page{font-size:8.5px;color:var(--ink-3);text-align:right;line-height:1.55}
+.sheet-caption{font-size:12px;color:var(--ink-3);margin:0 0 8px;text-align:center}
+
+/* scope chips */
+.scope{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:18px 0}
+.scope-col{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.scope-col h4{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.scope-col.p0 h4{color:var(--accent)}.scope-col.p1 h4{color:var(--blue)}.scope-col.out h4{color:var(--ink-3)}
+.scope-col ul{margin:0;padding-left:1.1em;font-size:13px;line-height:1.6}
+.scope-col li{margin:3px 0}
+.scope-col.out li{color:var(--ink-3)}
+
+section.doc,.feature{scroll-margin-top:72px}
+/* responsive */
+@media (max-width:1100px){
+  .shell{grid-template-columns:1fr}
+  .toc{position:fixed;inset:57px auto 0 0;width:min(86vw,320px);height:calc(100vh - 57px);background:var(--paper);z-index:45;border-right:1px solid var(--line-strong);transform:translateX(-102%);transition:transform .25s ease;box-shadow:20px 0 40px #00000012}
+  .toc.open{transform:none}
+  main{padding:0 22px 70px}
+  .toc-toggle{display:inline-flex!important}
+  .pd-body{grid-template-columns:1fr}
+  .pd-legend{border-left:0;border-top:1px solid var(--line)}
+  .dw-body{grid-template-columns:1fr}
+  .dw-side{display:none}
+}
+@media (max-width:720px){
+  body{font-size:15.5px}
+  .topbar{padding:10px 14px;gap:8px}
+  .brand-sub,.topbar .pill{display:none}
+  .brand{min-width:0;overflow:hidden}
+  .brand>div{min-width:0}
+  .brand-title{font-size:13px}
+  .topbar-right{gap:6px}
+  .topbar .btn{padding:7px 11px;font-size:12px}
+  .meta-grid>div:last-child{grid-column:1/-1}
+  .grid-2,.grid-3{grid-template-columns:1fr}
+  .cover h1{font-size:28px}
+  .feature-head{padding:14px 16px}
+  .feature-body{padding:14px 16px 18px}
+  .kv{grid-template-columns:1fr;gap:2px}
+  .kv dt{margin-top:6px}
+  .table-wrap table{min-width:520px}
+  .flow .step{flex-basis:calc(50% - 12px)}
+  .flow .arrow{display:none}
+  .pd-canvas-wrap{padding:10px}
+  .pd-canvas-wrap canvas{width:100%;height:auto}
+  .sheet-wrap{padding:12px}
+  .sheet{aspect-ratio:auto;max-width:none;padding:16px 14px 12px}
+  .sheet-head{flex-direction:column;gap:8px}
+  .sheet-meta{text-align:left;flex-wrap:wrap;gap:10px 18px}
+  .sheet-meta b{font-size:12px}
+  .sheet-canvas{flex:none}
+  .sheet-canvas canvas{width:100%;height:auto}
+  .sheet-foot{grid-template-columns:1fr}
+  .sheet-page{text-align:left}
+}
+@media (min-width:1101px){.toc-toggle{display:none!important}}
+.toc-toggle{display:none;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="btn ghost toc-toggle" id="tocToggle" aria-expanded="false" aria-controls="toc">目录</button>
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <i style="background:#D9542B"></i><i style="background:#E9A33B"></i><i style="background:#2F6B5C"></i>
+      <i style="background:#2E5C8A"></i><i style="background:#C9C4B6"></i><i style="background:#D9542B"></i>
+      <i style="background:#2F6B5C"></i><i style="background:#D9542B"></i><i style="background:#E9A33B"></i>
+    </div>
+    <div>
+      <div class="brand-title">拼豆像素化图片编辑工具 · PRD</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill accent">v1.0 · 评审中</span>
+    <span class="pill">常规 PRD</span>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="toc" id="toc" aria-label="文档目录">
+    <h2>目录</h2>
+    <nav>
+      <div class="toc-group">
+        <div class="toc-group-label">背景与范围</div>
+        <a href="#sec-1"><span class="num">01</span>背景与问题</a>
+        <a href="#sec-2"><span class="num">02</span>产品目标与用户</a>
+        <a href="#sec-3"><span class="num">03</span>范围与优先级</a>
+        <a href="#sec-4"><span class="num">04</span>产品模型与核心流程</a>
+      </div>
+      <div class="toc-group">
+        <div class="toc-group-label">功能需求</div>
+        <a href="#feature-import"><span class="num">FR-01</span>图片导入</a>
+        <a href="#feature-crop"><span class="num">FR-02</span>取景与裁剪</a>
+        <a href="#feature-grid"><span class="num">FR-03</span>规格与底板适配</a>
+        <a href="#feature-quantize"><span class="num">FR-04</span>像素化与色号匹配</a>
+        <a href="#feature-limit"><span class="num">FR-05</span>限色与调色板</a>
+        <a href="#feature-edit"><span class="num">FR-06</span>逐格编辑</a>
+        <a href="#feature-legend"><span class="num">FR-07</span>图例与用量</a>
+        <a href="#feature-preview"><span class="num">FR-08</span>图纸预览</a>
+        <a href="#feature-export"><span class="num">FR-09</span>导出</a>
+        <a href="#feature-save"><span class="num">FR-10</span>本地保存与恢复</a>
+        <a href="#feature-mobile"><span class="num">FR-11</span>移动端布局</a>
+        <a href="#feature-split"><span class="num">FR-12</span>超大图分板与拼接</a>
+        <a href="#feature-offline"><span class="num">FR-13</span>离线与混合运行</a>
+      </div>
+      <div class="toc-group">
+        <div class="toc-group-label">规则与附录</div>
+        <a href="#rules"><span class="num">06</span>共享规则与异常</a>
+        <a href="#open"><span class="num">07</span>待决问题与假设</a>
+        <a href="#glossary"><span class="num">08</span>术语表</a>
+        <a href="#sample"><span class="num">09</span>导出图纸样例</a>
+      </div>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="content">
+
+      <div class="cover">
+        <div class="eyebrow">Product Requirements Document</div>
+        <h1>拼豆像素化图片编辑工具</h1>
+        <p class="lede">把任意一张图片，变成一张在指定拼豆板上放得下、色号买得到、能照着摆的图纸。纯前端本地处理，手机优先，并为安卓混合应用预留运行条件。</p>
+        <div class="meta-grid">
+          <div><div class="k">文档版本</div><div class="v">v1.0</div></div>
+          <div><div class="k">状态</div><div class="v">评审中</div></div>
+          <div><div class="k">适用平台</div><div class="v">移动 Web / 安卓混合应用</div></div>
+          <div><div class="k">色卡基准</div><div class="v">MARD 291 色</div></div>
+          <div><div class="k">数据边界</div><div class="v">无后端 · 图片不出本机</div></div>
+        </div>
+        <div class="bead-strip" id="coverBeads" aria-hidden="true"></div>
+      </div>
+
+      <section class="doc" id="sec-1">
+        <div class="sec-head"><span class="sec-num">01</span><h2>背景与问题</h2></div>
+        <p class="sec-kicker">拼豆的实物规格、图纸惯例，与现有工具留下的空档</p>
+
+        <p class="lead">拼豆玩家面对的真实问题不是"没有图片"，而是"图片变不成能照着摆的图纸"。一张好看的图直接缩成像素，往往会超出底板、用上买不到的色号、或者根本数不清第几行第几列。</p>
+
+        <h3 class="sub">1.1 底板按"豆径 + 钉数"识别，不按"大板 / 小板"</h3>
+        <p>底板商品名里的"大板""小板"是品牌叫法，不是尺寸。同一条 29×29 的 5mm 板，有的品牌叫标准板，有的叫大板；2.6mm 的迷你板又分 50、52、57 钉，钉距不同、不能互拼。选规格只能看两个数：<strong>豆径</strong>和<strong>可用钉数</strong>。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>豆径</th><th>规格（钉数）</th><th>成品边长</th><th>典型用途</th></tr></thead>
+            <tbody>
+              <tr><td>5mm 标准豆</td><td>14×14（196 钉）</td><td>约 7 cm</td><td>小挂件、字母</td></tr>
+              <tr><td>5mm 标准豆</td><td>29×29（841 钉）</td><td>约 14.5 cm</td><td>5mm 主力，覆盖多数小图</td></tr>
+              <tr><td>5mm 标准豆</td><td>58×58（2×2 拼 29×29）</td><td>约 29 cm</td><td>中大图</td></tr>
+              <tr><td>5mm 标准豆</td><td>87×87（3×3 拼 29×29）</td><td>约 43.5 cm</td><td>大图</td></tr>
+              <tr><td>5mm 标准豆</td><td>116×116（4×4 拼 29×29）</td><td>约 58 cm</td><td>超大图上限</td></tr>
+              <tr><td>2.6mm 迷你豆</td><td>52×52（2704 钉）</td><td>约 13.5 cm</td><td>MARD 2.6mm 主力</td></tr>
+              <tr><td>2.6mm 迷你豆</td><td>78×78（6084 钉）</td><td>约 20.3 cm</td><td>中板</td></tr>
+              <tr><td>2.6mm 迷你豆</td><td>104×104（10816 钉）</td><td>约 27 cm</td><td>大板</td></tr>
+              <tr><td>2.6mm 迷你豆</td><td>156×156（2×2 拼 78×78）</td><td>约 40.6 cm</td><td>超大图</td></tr>
+              <tr><td>2.6mm 迷你豆</td><td>208×208（4×4 拼 52×52）</td><td>约 54 cm</td><td>超大图</td></tr>
+              <tr><td>2.6mm 迷你豆</td><td>312×312（4×4 拼 78×78）</td><td>约 81 cm</td><td>超大图</td></tr>
+              <tr><td>2.6mm 迷你豆</td><td>416×416（4×4 拼 104×104）</td><td>约 108 cm</td><td>超大图上限</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">成品边长按"格数 × 豆径"估算，不含底板四周的边框与卡扣。板子外形总比钉位大，商品页只写厘米数时无法直接判断能放多少格。</p>
+
+        <h3 class="sub">1.2 主流图纸为什么必须带坐标、辅助线与色号</h3>
+        <p>拼豆是"按格摆放"的体力活。玩家真正需要的信息有四类，缺一类就要靠数格子、猜颜色，错误率立刻上升：</p>
+        <ol>
+          <li><strong>定位</strong>：顶部列号、左侧行号，让人按坐标找格，而不是从边缘数几十格。</li>
+          <li><strong>分组</strong>：每 5 格或 10 格一条加粗辅助线，把大图切成可核对的小块。</li>
+          <li><strong>取色</strong>：格内印色号（A1、B12…），配合图例色块，解决"这片红到底是 F4 还是 F5"。</li>
+          <li><strong>备豆</strong>：按色号汇总用量，采购和分装都靠这张表。</li>
+        </ol>
+        <p>此外，主流图纸还有几项共同约定：页眉标注图纸名、规格、成品尺寸、色数、总颗数；打印按 A4 分页并在页间留重叠边距；大图按底板切块，输出分板编号与拼接示意。</p>
+
+        <h3 class="sub">1.3 现有工具已经做到什么</h3>
+        <p>在线生成器普遍具备"上传图片 → 匹配品牌色卡 → 限色 → 逐格改色 → 色号与用量统计 → PNG/PDF/CSV 导出"的完整链路，也都提供 MARD 291 色卡。它们留下的空档集中在四件事：</p>
+        <div class="grid-2">
+          <div class="card tight"><strong>手机端是缩小版桌面</strong><p class="note" style="margin:6px 0 0">小屏上控件挤、画布不能双指缩放、改一格要反复缩放拖拽。</p></div>
+          <div class="card tight"><strong>规格与实物脱节</strong><p class="note" style="margin:6px 0 0">只给"格数"，不告诉用户对应哪种豆径、哪块板、要不要拼板、四周留几格。</p></div>
+          <div class="card tight"><strong>超大图拼接弱</strong><p class="note" style="margin:6px 0 0">超过单板后只给一张超大的整图，没有块编号、接缝对位和分块用量。</p></div>
+          <div class="card tight"><strong>隐私与离线不明确</strong><p class="note" style="margin:6px 0 0">图片要上传服务器；断网不可用，也无法直接打包进安卓应用。</p></div>
+        </div>
+        <div class="callout decision"><span class="label">产品判断</span>不做"又一个图片转像素"的工具，而是做"<strong>能直接照着摆的图纸生成器</strong>"：规格以实物底板为准、图纸以可读性为准、超大图以分板可拼为准、数据以不出本机为准。</div>
+      </section>
+
+      <section class="doc" id="sec-2">
+        <div class="sec-head"><span class="sec-num">02</span><h2>产品目标与用户</h2></div>
+        <p class="sec-kicker">谁在什么时刻用它，什么算"这件事做完了"</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>维度</th><th>定义</th></tr></thead>
+            <tbody>
+              <tr><td>主要用户</td><td>手机端拼豆爱好者，以新手为主；手上有实物色卡和底板，需要一张能照着摆的图纸。</td></tr>
+              <tr><td>核心任务</td><td>把一张图片变成在指定底板上放得下、色号可采购、能照着摆的图纸。</td></tr>
+              <tr><td>触发时刻</td><td>看到想复刻的图/照片/头像；或已完成一件作品，想留存成可复用图纸。</td></tr>
+              <tr><td>完成条件</td><td>用户拿到可打印或可分享的图纸文件；图例中的色号与用量可直接用于备豆，无需回工具二次查询。</td></tr>
+              <tr><td>失败恢复</td><td>图片不支持的格式、超出格数上限、导出中断，都不丢已调好的取景、规格与配色；改对输入后可一键重来。</td></tr>
+              <tr><td>信任前提</td><td>首次进入即说明"图片只在本机处理，不会上传"；配色旁标注"屏幕参考色，采购前请核对实体色卡"。</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub">2.1 可观察的产品目标</h3>
+        <ul>
+          <li>用户从选图到拿到第一版图纸，不需要理解"像素化""量化"等术语，只需要选底板规格。</li>
+          <li>任何一张图纸都能回答四个问题：这块板放不放得下、要用哪些色号、每个色号几颗、这一格在第几行第几列。</li>
+          <li>超过单板的图，用户能按块分别拼装：知道一共几块、每块多大、两块接缝在哪、每块各要多少豆。</li>
+          <li>手机竖屏下，单手可完成选图、改色、导出；不依赖悬停，不需要放大页面。</li>
+          <li>断网、无账号、无后端时，功能不缩水。</li>
+        </ul>
+
+        <h3 class="sub">2.2 一个明确的取舍</h3>
+        <p>本产品不追求"一次生成就完美"。自动结果负责把图缩到格数、把颜色收敛到可采购的色号；<strong>最终像不像、要不要换色，由用户逐格决定</strong>。因此编辑能力与自动结果同等重要，工具不隐藏"改"的入口。</p>
+        <div class="callout privacy"><span class="label">数据边界</span>源图、格阵、配色与导出文件全部留在本机。产品不设账号、不做云同步、不调用任何远程接口；图纸的保存与分享都通过系统文件能力完成。</div>
+      </section>
+
+      <section class="doc" id="sec-3">
+        <div class="sec-head"><span class="sec-num">03</span><h2>范围与优先级</h2></div>
+        <p class="sec-kicker">最小完整闭环，以及明确不做的部分</p>
+
+        <p class="lead">P0 只覆盖一条完整旅程：<strong>选图 → 取景 → 选规格 → 生成 → 调色/改格 → 预览 → 导出</strong>。超大图的分板与拼接属于同一条旅程的延伸，不另开产品线。</p>
+
+        <div class="scope">
+          <div class="scope-col p0">
+            <h4>P0 · 完成闭环</h4>
+            <ul>
+              <li>图片导入（相册 / 拍照 / 文件）</li>
+              <li>取景、缩放、旋转、翻转</li>
+              <li>双规格预设 + 自定义格数</li>
+              <li>MARD 291 色号自动匹配</li>
+              <li>限色、锁定与排除色号</li>
+              <li>逐格改色 / 吸色 / 擦为空位</li>
+              <li>图例与色号用量统计</li>
+              <li>带坐标与辅助线的图纸预览</li>
+              <li>PNG / A4 分页 PDF / CSV 导出</li>
+              <li>本地自动保存与恢复</li>
+              <li>手机竖屏布局与手势</li>
+              <li>超大图自动分板与拼接总览</li>
+            </ul>
+          </div>
+          <div class="scope-col p1">
+            <h4>P1 · 降低负担</h4>
+            <ul>
+              <li>背景移除（吸管去底 + 容差）</li>
+              <li>撤销 / 重做、油漆桶</li>
+              <li>镜像对称绘制</li>
+              <li>抖动开关（默认关闭）</li>
+              <li>多品牌色卡（Hama / Perler / Artkal）<code>[TBD]</code></li>
+              <li>系统分享与"仅导出单块"</li>
+            </ul>
+          </div>
+          <div class="scope-col out">
+            <h4>不做</h4>
+            <ul>
+              <li>账号、云同步、社区图库</li>
+              <li>付费解锁、订阅</li>
+              <li>AI 文生图 / 图生图</li>
+              <li>后端接口与图片上传</li>
+              <li>第三方 CDN、外部字体</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout assume"><span class="label">范围假设</span>第一版只做"单张图片 → 单张图纸"。批量处理、图纸合并、图纸库管理均不进入 P0；如后续需要，按新需求单独立项。</div>
+      </section>
+
+      <section class="doc" id="sec-4">
+        <div class="sec-head"><span class="sec-num">04</span><h2>产品模型与核心流程</h2></div>
+        <p class="sec-kicker">全流程只有一个业务对象：图纸项目（Project）</p>
+
+        <p>用户从进入到导出，始终在操作同一个"图纸项目"。规格、取景、配色、格阵、分板都是这个对象的字段；任何一步的修改都在同一个对象上发生，不需要"另存为新文件"。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>字段组</th><th>字段</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>源图</td><td>原图、文件名、尺寸、取景参数（缩放/位移/旋转/翻转/填充方式）</td><td>仅本机持有；超过 4096px 长边时先等比缩小</td></tr>
+              <tr><td>规格</td><td>豆径、底板钉数、目标格数（行 × 列）、留边格数、分板开关</td><td>决定成品尺寸、是否分板、每块大小</td></tr>
+              <tr><td>配色</td><td>色卡（MARD 291）、最大色数、锁定色号、排除色号</td><td>锁定色号在限色时必保留</td></tr>
+              <tr><td>格阵</td><td>每格的色号或空位、全局行列坐标</td><td>全图唯一，分块不重复、不裁格</td></tr>
+              <tr><td>分板</td><td>块数、块编号 R#C#、每块行列范围、每块格数</td><td>由格阵与底板钉数推导，不单独编辑</td></tr>
+              <tr><td>输出</td><td>图纸标题、网格样式、导出格式与参数</td><td>标题默认取文件名，可改</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub">4.1 主流程</h3>
+        <div class="flow">
+          <div class="step"><b>① 选图</b><span>相册 / 拍照 / 文件，校验格式与尺寸</span></div>
+          <div class="arrow">→</div>
+          <div class="step"><b>② 取景</b><span>缩放、平移、旋转、翻转、填充或完整</span></div>
+          <div class="arrow">→</div>
+          <div class="step is-key"><b>③ 选规格</b><span>豆径 + 钉数，显示成品尺寸与拼板方案</span></div>
+          <div class="arrow">→</div>
+          <div class="step is-key"><b>④ 生成</b><span>降采样 + 色号匹配 + 限色</span></div>
+          <div class="arrow">→</div>
+          <div class="step"><b>⑤ 调与改</b><span>限色、锁色、逐格改色、擦空位</span></div>
+          <div class="arrow">→</div>
+          <div class="step is-key"><b>⑥ 预览</b><span>坐标、辅助线、格内色号、分板</span></div>
+          <div class="arrow">→</div>
+          <div class="step"><b>⑦ 导出</b><span>PNG / PDF / CSV，保存或分享</span></div>
+        </div>
+
+        <h3 class="sub">4.2 状态与迁移</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>状态</th><th>进入条件</th><th>用户可见</th><th>可执行</th><th>离开</th></tr></thead>
+            <tbody>
+              <tr><td>空项目</td><td>首次进入 / 清空数据</td><td>选图入口 + 一句隐私说明 + 示例图纸</td><td>选图、查看示例</td><td>成功读图 → 取景</td></tr>
+              <tr><td>取景中</td><td>图片读取成功</td><td>源图 + 取景框 + 规格摘要</td><td>缩放/平移/旋转/翻转/改规格</td><td>点生成 → 处理中</td></tr>
+              <tr><td>处理中</td><td>生成或参数变更</td><td>进度与当前阶段（降采样/匹配/限色）</td><td>取消</td><td>完成 → 可编辑；取消 → 回取景</td></tr>
+              <tr><td>可编辑</td><td>格阵生成成功</td><td>图纸 + 图例 + 用量</td><td>改格、限色、锁色、预览、导出</td><td>改参数 → 处理中</td></tr>
+              <tr><td>已分板</td><td>格数超单板或手动开启</td><td>拼接总览 + 单块视图 + 分块用量</td><td>切块、单块导出、整图导出</td><td>关分板 → 可编辑</td></tr>
+              <tr><td>导出中</td><td>点导出</td><td>格式、进度、取消</td><td>取消</td><td>成功 → 已导出；失败 → 可编辑（保留项目）</td></tr>
+              <tr><td>异常</td><td>格式不支持 / 超 416 格 / 读图失败</td><td>原因 + 可执行的动作</td><td>换图、降格数、重试</td><td>条件满足 → 回对应状态</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">"已分板"不是独立项目，而是同一项目的展示模式；关闭分板后格阵与配色不变。</p>
+      </section>
+
+      <section class="doc" id="functional">
+        <div class="sec-head"><span class="sec-num">05</span><h2>功能需求</h2></div>
+        <p class="sec-kicker">按用户任务组织，而不是按界面区域组织</p>
+        <p class="lead">以下 13 项需求覆盖 P0 的完整闭环。每节说明目的、界面责任、操作到结果的链路、规则与异常；跨模块复用的规则统一收敛到第 06 章，本节只引用编号。</p>
+        <p>阅读顺序即操作顺序：先解决"图怎么进来"（FR-01、FR-02），再解决"格怎么定"（FR-03），然后"颜色怎么定"（FR-04、FR-05），最后"怎么改、怎么看、怎么带走"（FR-06 至 FR-09）。FR-10 至 FR-13 是贯穿全程的保存、移动端、分板与离线约束。</p>
+      </section>
+
+      <section class="doc" id="feature-import-wrap" style="padding-top:0;border-bottom:0">
+      <div class="feature" id="feature-import">
+        <div class="feature-head">
+          <span class="feature-id">FR-01</span>
+          <div><h3>图片导入</h3><p>把任意来源的图片安全读入，且不因尺寸过大卡死设备</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>用户的第一动作永远是"给一张图"。导入必须同时解决三件事：来源够多（相册、拍照、文件）、失败说清楚、大图不拖垮手机。</p>
+          <h4>界面与操作</h4>
+          <p>空项目页居中放置主入口"选择图片"，下方并列"拍照"与"使用示例图纸"；桌面端额外支持把文件拖入页面。读取期间显示文件名、尺寸与进度，并提供取消。</p>
+          <h4>规则</h4>
+          <ul>
+            <li>接受 JPG、PNG、WebP；HEIC 是否支持取决于运行环境，识别失败时提示"请先转为 JPG"<code>[Assumption, TBD]</code>。</li>
+            <li>按 EXIF 方向自动转正；长边超过 4096px 时等比缩小后再进入后续流程，原始文件不落盘。</li>
+            <li>单文件超过 20MB 时先提示"图片较大，处理可能变慢"，用户可继续或取消<code>[Assumption, TBD]</code>。</li>
+            <li>读取失败必须给出可执行动作：重试、换一张、查看支持格式；不得只弹一句"失败"。</li>
+          </ul>
+          <h4>结果与状态</h4>
+          <p>读取成功后生成一个"图纸项目"，源图、文件名、原始尺寸写入项目，状态从"空项目"进入"取景中"。读取失败时保留上一次的项目，不覆盖已有结果。</p>
+          <h4>异常</h4>
+          <p>相册无权限、文件损坏、格式不支持、内存不足四类错误各有独立文案；其中内存不足额外提供"先缩小图片再试"的建议。</p>
+        </div>
+      </div>
+
+      <div class="feature" id="feature-crop">
+        <div class="feature-head">
+          <span class="feature-id">FR-02</span>
+          <div><h3>取景与裁剪</h3><p>让用户决定图片的哪一部分进入图纸</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>自动居中裁切经常会切掉人脸或主体。取景必须由用户控制，并且取景框的比例要与目标格数一致，避免"看起来对、生成后变形"。</p>
+          <h4>界面与操作</h4>
+          <p>画布中央为取景框，框外源图降暗；双指缩放、单指拖移；下方提供"填充 / 完整"切换与旋转 90°、水平翻转两个按钮。</p>
+          <h4>规则</h4>
+          <ul>
+            <li><strong>填充</strong>：短边铺满取景框，超出部分裁掉；<strong>完整</strong>：长边完整放入，不足处生成空位。</li>
+            <li>取景框宽高比 = 目标格数的列数 : 行数；切换规格时重算取景框，但保留当前取景中心与相对缩放。</li>
+            <li>旋转与翻转只改变源图方向，不改格阵；旋转后取景框比例重新套用。</li>
+            <li>取景参数（缩放、位移、旋转、翻转、填充方式）全部写入项目，供后续"重置为自动结果"复用。</li>
+          </ul>
+          <h4>结果与状态</h4>
+          <p>取景变化实时反映在取景框与规格摘要（成品尺寸、格数）上；点"生成图纸"后进入处理中。未生成前返回选图，保留本次取景参数。</p>
+          <h4>异常</h4>
+          <p>超长图（长宽比大于 4:1）限制最小缩放，防止取景框小于 1 格；源图大面积透明时在取景框内以棋盘格显示，提醒这些区域将变为空位。</p>
+        </div>
+      </div>
+
+      <div class="feature" id="feature-grid">
+        <div class="feature-head">
+          <span class="feature-id">FR-03</span>
+          <div><h3>规格与底板适配</h3><p>把用户手上的实物底板翻译成图纸格数</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>用户知道的是"我有一块 29×29 的 5mm 板"，不是"我要 29 格"。规格选择要以豆径 + 钉数为入口，并直接告诉用户成品多大、要不要拼板、四周留几格。</p>
+          <h4>界面与操作</h4>
+          <p>面板先选豆径（5mm / 2.6mm），再选预设钉数；下方提供"自定义"行列输入。选择后立即显示：成品边长、所需底板数量、拼接方式（单块 / 2×2 / 3×3 / 4×4）。</p>
+          <div class="table-wrap" style="margin:14px 0">
+            <table>
+              <thead><tr><th>豆径</th><th>预设格数</th><th>成品边长</th><th>拼板</th></tr></thead>
+              <tbody>
+                <tr><td>5mm</td><td>14×14 / 29×29 / 58×58 / 87×87</td><td>7 / 14.5 / 29 / 43.5 cm</td><td>1 / 1 / 2×2 / 3×3</td></tr>
+                <tr><td>2.6mm</td><td>52×52 / 78×78 / 104×104 / 156×156</td><td>13.5 / 20.3 / 27 / 40.6 cm</td><td>1 / 1 / 1 / 2×2</td></tr>
+                <tr><td>自定义</td><td>8–416 格（任一行列）</td><td>格数 × 豆径</td><td>按底板钉数自动推导</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>规则</h4>
+          <ul>
+            <li>格数取值范围 8–416；任一边超过所选底板钉数时自动进入分板模式（FR-12），不阻止继续。</li>
+            <li>行数与列数可以不等；成品尺寸按"行 × 豆径"与"列 × 豆径"分别计算并分别展示。</li>
+            <li>留边默认 2 格，可调 0–3；留边只影响图纸排版与成品安全边，不改变目标格数。</li>
+            <li>改规格后保留取景中心与相对缩放；已做的逐格修改在格数变化后失效，需明确提示"改规格会重新生成，手动修改将丢失"并要求确认。</li>
+          </ul>
+          <h4>结果与状态</h4>
+          <p>规格写入项目，取景框比例同步变化；摘要区常驻显示"成品约 A × B cm · 需 N 块底板 · 共 M 颗（上限）"。达到分板条件时，摘要后追加"将分板"标识。</p>
+          <h4>异常</h4>
+          <p>超过 416 格时阻止生成，提示"请降低格数或改用更大底板方案"；格数低于 8 时提示细节会严重丢失；行列为空或非整数时不接受输入。</p>
+        </div>
+      </div>
+
+      <div class="feature" id="feature-quantize">
+        <div class="feature-head">
+          <span class="feature-id">FR-04</span>
+          <div><h3>像素化与色号匹配</h3><p>把取景结果变成逐格色号，而不是一张缩小图</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>用户要的是"每一格放哪颗豆"，因此输出必须是离散的色号格阵，不能是模糊的缩略图。匹配质量决定第一版图纸能不能用。</p>
+          <h4>界面与操作</h4>
+          <p>点"生成图纸"后进入处理中，进度条按阶段显示：降采样 → 色号匹配 → 限色收敛。处理中可取消；完成后自动进入"可编辑"，并显示本次使用的色数。</p>
+          <h4>规则</h4>
+          <ul>
+            <li>降采样采用区域平均（按 alpha 加权），不使用最近邻，避免细节噪点<code>[Product judgment]</code>。</li>
+            <li>在 CIE Lab 空间按感知色差匹配 MARD 291；色差并列时取色号序列靠前者，保证同一输入结果稳定。</li>
+            <li>alpha 低于 10% 的源像素视为空位，不参与配色与用量。</li>
+            <li>默认不做抖动；需要时由 P1 提供开关，开启后在图上明确标注"已抖动"。</li>
+            <li>超大图按块计算并汇总，计算过程可分片让出主线程，保证界面不假死。</li>
+          </ul>
+          <h4>结果与状态</h4>
+          <p>生成格阵、图例与用量；状态从"处理中"进入"可编辑"。同图、同规格、同参数重复生成，结果必须完全一致。</p>
+          <h4>异常</h4>
+          <p>整图透明时提示"没有可用的像素"，保留项目并允许换图；单色图允许生成（1 色）；内存不足或超时则提示降低格数，已调参数不丢失。</p>
+        </div>
+      </div>
+
+      <div class="feature" id="feature-limit">
+        <div class="feature-head">
+          <span class="feature-id">FR-05</span>
+          <div><h3>限色与调色板</h3><p>把 291 色收敛到买得到、拼得动的数量</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>291 色全用上既不现实也不好看。限色让图纸的色数落到用户能备齐的范围，同时保留最像原图的那部分颜色。</p>
+          <h4>界面与操作</h4>
+          <p>调色板抽屉顶部为"最大色数"滑杆（8–64，默认 24），下方为色号网格：每格显示色块、色号、当前用量；点击可锁定或排除，已锁定的色号带锁标识。底部提供"重新匹配"。</p>
+          <h4>规则</h4>
+          <ul>
+            <li>超限时按"用量颗数降序"保留，其余格重新匹配到保留色中色差最小者；用量并列时按色号升序。</li>
+            <li>用户锁定的色号必须保留，即使其用量排名在阈值之外；排除的色号不再参与匹配。</li>
+            <li>锁定色号数量超过最大色数时，不自动解锁，提示用户调高上限或手动解锁。</li>
+            <li>色数变化后立即重算格阵、图例与用量，不要求用户重新点"生成"。</li>
+          </ul>
+          <h4>结果与状态</h4>
+          <p>图例实时更新，并显示"已从 291 色收敛到 N 色"；被排除色号的原有格位按新调色板重新匹配。项目标记为"已调色"。</p>
+          <h4>异常</h4>
+          <p>排除全部可用色号时阻止操作并说明原因；锁定数大于上限时给出两个可选动作（提高上限 / 解锁）；重算期间显示轻量进度，不阻塞画布滚动。</p>
+        </div>
+      </div>
+
+      <div class="feature" id="feature-edit">
+        <div class="feature-head">
+          <span class="feature-id">FR-06</span>
+          <div><h3>逐格编辑</h3><p>自动结果不完美时，用户能一格格改到满意</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>自动配色只能保证"接近"，眼睛、文字、边缘往往需要人工修。编辑能力是本产品与"一次性生成器"的核心区别。</p>
+          <h4>界面与操作</h4>
+          <p>画布上方为工具条：改色、吸色、擦除、笔刷尺寸（1×1 / 2×2）；底部为当前颜色与调色板入口。点格即改，长按吸色（移动端），擦除把格变为空位。</p>
+          <h4>规则</h4>
+          <ul>
+            <li>改色使用当前选中色号；吸色把触点格的颜色设为当前色；擦除写入"空位"。</li>
+            <li>2×2 笔刷以触点为中心，越界的部分自动裁掉，不报错。</li>
+            <li>每次编辑立即更新该色号用量与总数，不等批量提交。</li>
+            <li>提供"重置为自动结果"：按当前取景、规格、限色参数重新生成，清除手动修改；执行前需确认。</li>
+            <li>撤销 / 重做为 P1；在此之前，"重置"是唯一的批量回退手段。</li>
+          </ul>
+          <h4>结果与状态</h4>
+          <p>格阵与图例即时更新，项目标记为"已手动编辑"；导出时使用编辑后的格阵，不使用原始自动结果。</p>
+          <h4>异常</h4>
+          <p>吸色触点落在空位时提示"该格为空位，没有颜色可吸取"；快速连续点击按顺序合并更新，避免用量统计错乱；画布缩放中误触不写入。</p>
+        </div>
+      </div>
+      </section>
+
+      <div class="feature" id="feature-legend">
+        <div class="feature-head">
+          <span class="feature-id">FR-07</span>
+          <div><h3>图例与用量统计</h3><p>告诉用户买哪些色号、每个色号买几颗</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>图纸能不能落地，取决于色号能不能买齐、数量够不够。图例不是装饰，而是采购与分装的依据。</p>
+          <h4>界面与操作</h4>
+          <p>图纸右侧（移动端为画布下方）常驻图例：色块、色号、HEX、用量颗数，按用量降序排列。点击任一行，画布中该色号的所有格高亮，再次点击取消。图例底部显示色数合计与总颗数，空位单列一行。</p>
+          <h4>规则</h4>
+          <ul>
+            <li>用量 = 该色号在格阵中的格数，1 格 = 1 颗；空位不计入任何色号。</li>
+            <li>排序按用量降序，并列时按色号升序；排除或锁定不改变排序规则。</li>
+            <li>图例只列出当前实际出现的色号；着色数为 0 的色号不显示，避免误导采购。</li>
+            <li>高亮为临时视图状态，不写入项目，不影响导出内容。</li>
+          </ul>
+          <h4>结果与状态</h4>
+          <p>格阵或限色变化后，图例与合计立即重算；导出 PNG/PDF 时图例同步绘制，CSV 时输出同一份数据。</p>
+          <h4>异常</h4>
+          <p>全图只有空位时，图例显示"暂无可用色号"并保留总颗数 0；高亮色号在编辑后消失时，自动取消高亮，不残留空白遮罩。</p>
+        </div>
+      </div>
+
+      <div class="feature" id="feature-preview">
+        <div class="feature-head">
+          <span class="feature-id">FR-08</span>
+          <div><h3>图纸预览</h3><p>把格阵排成一张能照着摆的图纸</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>同样是像素格，加了坐标、辅助线和格内色号才能"照着摆"。预览就是最终导出的样子，所见即所得。</p>
+          <h4>界面与操作</h4>
+          <p>画布显示图纸：顶部列号、左侧行号、每 10 格加粗辅助线（≤29 格规格用每 5 格）、格内色号、四周留边、页眉信息（标题、规格、豆径、成品尺寸、色数、总颗数）。支持 25%–400% 缩放与拖移；分板模式下可切换"总览 / 单块"。</p>
+          <h4>规则</h4>
+          <ul>
+            <li>格内色号仅在单格显示尺寸 ≥ 14px 时绘制；低于阈值自动隐藏，并提示"放大或导出查看色号"。</li>
+            <li>空位以浅灰白底 + 细网格呈现，不印色号，且与白色豆（如 H2）在视觉上可区分。</li>
+            <li>留边格不计入用量；页眉中的成品尺寸按"目标格数 × 豆径"计算，不含留边。</li>
+            <li>缩放只改变视图，不改变格阵与导出分辨率。</li>
+          </ul>
+          <div class="pattern-demo">
+            <div class="pd-head">
+              <div><div class="t">示意图纸 · 29 × 29 · 2.6mm</div><div class="s">由内置示例数据生成，仅用于说明标注样式，不代表真实图片处理结果</div></div>
+              <span class="pill">格内印色号 · 每 10 格加粗</span>
+            </div>
+            <div class="pd-body">
+              <div class="pd-canvas-wrap"><canvas id="patternCanvas" width="700" height="700" aria-label="示意图纸：29乘29像素爱心，带行列坐标、辅助线与格内色号"></canvas></div>
+              <aside class="pd-legend">
+                <h5>图例 · 色号用量</h5>
+                <div id="patternLegend"></div>
+                <div class="note" style="margin-top:10px;line-height:1.5">合计 <span id="legendTotal">—</span> 颗 · <span id="legendColors">—</span> 色<br>空位不计入用量</div>
+              </aside>
+            </div>
+          </div>
+          <p class="note">上图为示意：色号取自 MARD 291 色卡，用量由示例格阵实时统计。</p>
+          <h4>结果与状态</h4>
+          <p>预览始终反映当前格阵。切换规格、限色、编辑或分板后，预览立即重绘；导出内容与预览一致。</p>
+          <h4>异常</h4>
+          <p>格数过大时按视口与当前块渲染，避免一次性绘制十万级格；缩放到底或触达边界时停止位移，不出现空白画布。</p>
+        </div>
+      </div>
+
+      <div class="feature" id="feature-export">
+        <div class="feature-head">
+          <span class="feature-id">FR-09</span>
+          <div><h3>导出</h3><p>把图纸变成可打印、可分装、可分享的文件</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>图纸最终要离开工具：打印在纸上、存进相册、或按色号买豆。三种用途对应三种格式，缺一不可。</p>
+          <h4>界面与操作</h4>
+          <p>导出抽屉提供 PNG、PDF、CSV 三个选项，每个选项展示用途与参数。点"导出"后显示进度与取消；完成后提供"保存到设备"或系统分享。</p>
+          <div class="table-wrap" style="margin:14px 0">
+            <table>
+              <thead><tr><th>格式</th><th>用途</th><th>包含内容</th><th>关键参数</th></tr></thead>
+              <tbody>
+                <tr><td>PNG</td><td>发群、存相册、快速查看</td><td>页眉、坐标、辅助线、格内色号、图例</td><td>长边 ≤ 4096px</td></tr>
+                <tr><td>PDF</td><td>A4 打印、拼贴</td><td>拼接总览页（分板时）+ 逐页图纸 + 末页用量表</td><td>单格 4 / 5 / 6 mm，页间重叠 1 格</td></tr>
+                <tr><td>CSV</td><td>备豆、采购、分装</td><td>色号、HEX、色系、用量、占比（分板时含块编号）</td><td>UTF-8 带 BOM</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>规则</h4>
+          <ul>
+            <li>导出使用当前格阵（含手动修改），不使用原始自动结果。</li>
+            <li>PDF 先输出拼接总览（仅分板模式），再按 R1C1 → RnCn 顺序逐块输出，末页附全图与分块用量。</li>
+            <li>CSV 的分块小计之和必须等于全图合计；两者都输出，便于核对。</li>
+            <li>文件名默认"图纸标题_规格_日期"，用户可改标题；非法字符自动替换。</li>
+            <li>分板模式支持"仅导出第 R#C# 块"的 PNG，供分块施工。</li>
+          </ul>
+          <h4>结果与状态</h4>
+          <p>导出成功给出文件位置或分享入口，项目保持"可编辑"状态；导出失败保留项目与全部参数，可直接重试或换格式。</p>
+          <h4>异常</h4>
+          <p>设备存储不足、分享目标不可用、PDF 分页超过 200 页<code>[Assumption, TBD]</code> 时，给出原因与替代方案（改用 PNG 或分块导出），不静默失败。</p>
+        </div>
+      </div>
+
+      <div class="feature" id="feature-save">
+        <div class="feature-head">
+          <span class="feature-id">FR-10</span>
+          <div><h3>本地保存与恢复</h3><p>关掉页面不丢图纸</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>手机用户在选图、改色之间经常切出去。没有自动保存，回来就要重来。</p>
+          <h4>界面与操作</h4>
+          <p>编辑变更后自动保存"最近一个项目"，无需手动操作。再次进入时若检测到项目，展示"继续上次图纸"与"新建"两个入口；设置中提供"清空本地数据"。</p>
+          <h4>规则</h4>
+          <ul>
+            <li>只保存最近一个项目，不提供多项目列表（P0）。</li>
+            <li>保存内容：源图缩略或原图引用、取景参数、规格、调色板、格阵、手动修改、导出设置。</li>
+            <li>本地存储空间不足时，优先丢弃源图缓存，保留格阵与设置，并提示"原图未保存，可重新选择"。</li>
+            <li>清除本地数据需二次确认，确认后不可恢复。</li>
+          </ul>
+          <h4>结果与状态</h4>
+          <p>恢复成功后直接回到"可编辑"或"取景中"；恢复失败或数据损坏时降级为空项目，并说明原因，不阻塞使用。</p>
+          <h4>异常</h4>
+          <p>浏览器隐私模式或存储被禁用时，提示"本次修改不会保存"，功能仍可用；跨设备不迁移，明确写入说明。</p>
+        </div>
+      </div>
+
+      <div class="feature" id="feature-mobile">
+        <div class="feature-head">
+          <span class="feature-id">FR-11</span>
+          <div><h3>移动端布局与触控</h3><p>竖屏单手可完成全流程，而不是把桌面版缩小</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>拼豆用户主要在手机上选图、改色、导出。小屏必须重排信息层级：画布优先，参数收进抽屉，主操作固定在底部。</p>
+          <h4>界面与操作</h4>
+          <p>竖屏从上到下：导航条（返回、标题、更多）、图纸画布（约 50–55vh）、图例速览、底部三页签抽屉（规格 / 调色 / 导出）、固定主操作条（生成或导出）。画布支持双指缩放与单指拖移；改色时长按吸色。</p>
+          <div class="grid-2">
+            <div class="wf-frame">
+              <div class="phone">
+                <div class="phone-screen">
+                  <div class="p-status"><span>9:41</span><span>5G · 82%</span></div>
+                  <div class="p-nav"><span class="back">‹</span><span>像素爱心</span><span style="margin-left:auto;font-size:10px;color:#8B938D">29×29</span></div>
+                  <div class="p-canvas">
+                    <div class="p-pattern"><canvas id="phoneCanvas" width="240" height="240" aria-label="手机线框中的图纸缩略"></canvas></div>
+                    <div class="p-legend">
+                      <span><i style="background:#F4D738"></i>A5</span>
+                      <span><i style="background:#FC283C"></i>F4</span>
+                      <span><i style="background:#D80127"></i>F5</span>
+                      <span><i style="background:#474747"></i>H5</span>
+                    </div>
+                  </div>
+                  <div class="p-tabs"><div class="on">规格</div><div>调色</div><div>导出</div></div>
+                  <div class="p-bar"><div class="ghost-btn">重置</div><div class="main-btn">导出图纸</div></div>
+                  <div class="p-hint">线框示意 · 非真实界面</div>
+                </div>
+              </div>
+              <div class="wf-cap">竖屏：画布优先，参数进抽屉，主操作固定</div>
+            </div>
+            <div class="wf-frame">
+              <div class="desktop-wf">
+                <div class="dw-titlebar"><span class="dw-dots"><i></i><i></i><i></i></span>拼豆像素化编辑器 — 像素爱心.pindou</div>
+                <div class="dw-body">
+                  <div class="dw-main">
+                    <div class="dw-toolbar"><span class="dw-chip on">改色</span><span class="dw-chip">吸色</span><span class="dw-chip">擦除</span><span class="dw-chip">1×1</span><span class="dw-chip">2×2</span><span class="dw-chip" style="margin-left:auto">100%</span></div>
+                    <div class="dw-canvas"><canvas id="deskCanvas" width="300" height="300" aria-label="桌面线框中的图纸预览"></canvas></div>
+                    <div class="p-legend">
+                      <span><i style="background:#F4D738"></i>A5</span>
+                      <span><i style="background:#FC283C"></i>F4</span>
+                      <span><i style="background:#D80127"></i>F5</span>
+                      <span><i style="background:#474747"></i>H5</span>
+                      <span><i style="background:#E2DFD7"></i>空位</span>
+                    </div>
+                  </div>
+                  <div class="dw-side">
+                    <div class="dw-sec"><h5>底板</h5><div class="dw-pills"><span>5mm</span><span style="background:#1F2421;color:#fff">2.6mm</span><span>29×29</span><span style="background:#1F2421;color:#fff">52×52</span></div></div>
+                    <div class="dw-sec"><h5>用量 · 前 6 色</h5><div id="deskLegend"></div></div>
+                    <div class="dw-sec"><h5>导出</h5><div class="dw-row"><span>PNG</span><span>4096px</span></div><div class="dw-row"><span>PDF</span><span>A4 · 5mm</span></div><div class="dw-row"><span>CSV</span><span>用量清单</span></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="wf-cap">桌面：画布居中，图例与参数常驻右侧</div>
+            </div>
+          </div>
+          <h4>规则</h4>
+          <ul>
+            <li>断点 768px：低于此值进入单列布局；断点切换不丢失当前状态。</li>
+            <li>所有可点元素触控目标不小于 44×44px；相邻目标间距不小于 8px。</li>
+            <li>不依赖 hover 表达功能；所有悬停态都有等价的点按态。</li>
+            <li>画布手势：单指拖移、双指缩放；缩放中以双指中心为锚点。</li>
+            <li>底部操作条与安全区（刘海、手势条）留出间距，横屏时操作条移到底部中央。</li>
+          </ul>
+          <h4>结果与状态</h4>
+          <p>竖屏、横屏、桌面三档布局均可完成 P0 全流程；旋转设备后回到原来的步骤与缩放位置。</p>
+          <h4>异常</h4>
+          <p>极小屏（宽 < 320px）时隐藏图例速览，仅保留入口；手势冲突（系统侧滑返回与画布拖移）时，画布边缘 16px 内不响应拖移。</p>
+        </div>
+      </div>
+
+      <div class="feature" id="feature-split">
+        <div class="feature-head">
+          <span class="feature-id">FR-12</span>
+          <div><h3>超大图分板与拼接</h3><p>超过一块底板的图，按块拼得起来</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>大图不是"把整图打印得更大"，而是"分成几块底板分别拼装，再拼接成整幅"。用户需要知道一共几块、每块多大、接缝在哪、每块要多少豆。</p>
+          <h4>界面与操作</h4>
+          <p>当格数超过所选底板钉数时，自动进入分板模式。画布切换为"拼接总览"：缩略全图叠加分块网格，每块标注 R#C#、格数与颗数；点任一块进入单块视图，单块视图可左右滑动切换。导出时总览作为 PDF 第一页。</p>
+          <div class="pattern-demo">
+            <div class="pd-head">
+              <div><div class="t">拼接总览示意 · 416 × 416 · 104×104 底板 × 4×4</div><div class="s">线框示意：块编号自左上开始，逐行编号</div></div>
+              <span class="pill">共 16 块</span>
+            </div>
+            <div style="padding:18px 16px 20px">
+              <div class="board-map" id="boardMap" aria-label="16 块底板拼接总览示意"></div>
+              <div class="seam-legend"><span><i style="background:#FCFBF7"></i>整块（104×104）</span><span><i style="background:repeating-linear-gradient(135deg,#FBEDE7 0 6px,#F8E2D8 6px 12px)"></i>余数块（不足整板）</span><span>↔ 接缝对位方向</span></div>
+              <p class="note" style="text-align:center;margin:10px 0 0">示意：416×416 恰好 4×4 整块；208×208、312×156 等规格会出现余数块，需在块标签中标注实际格数。</p>
+            </div>
+          </div>
+          <h4>规则</h4>
+          <div class="table-wrap" style="margin:14px 0">
+            <table>
+              <thead><tr><th>项目</th><th>规则</th></tr></thead>
+              <tbody>
+                <tr><td>触发</td><td>任一边格数 &gt; 所选底板钉数，或用户主动开启分板</td></tr>
+                <tr><td>切分</td><td>按底板钉数从上到下、从左到右切分；块编号 R{行}C{列}；最后一块可为余数块</td></tr>
+                <tr><td>豆数</td><td>格阵全局唯一，块间不重复、不裁掉任何格；分块用量之和 = 全图用量</td></tr>
+                <tr><td>坐标</td><td>块内仍使用全局行号/列号，页眉另标注"本块为全局第 a–b 行、c–d 列"</td></tr>
+                <tr><td>接缝</td><td>接缝侧印对位箭头与沿边色带；相邻块边界格颜色天然一致，无需人工比对</td></tr>
+                <tr><td>总览</td><td>缩略全图 + 块网格 + 每块编号/格数/颗数 + 建议拼接顺序；固定为 PDF 第一页</td></tr>
+                <tr><td>上限</td><td>最大 416×416（2.6mm 104×104 × 4×4，成品约 108 cm）；超过则阻止生成</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>算例</h4>
+          <div class="table-wrap" style="margin:14px 0">
+            <table>
+              <thead><tr><th>图纸格数</th><th>底板</th><th>块数</th><th>块构成</th><th>成品边长</th></tr></thead>
+              <tbody>
+                <tr><td>208×208</td><td>104×104</td><td>4（2×2）</td><td>4 块整板</td><td>约 54 × 54 cm</td></tr>
+                <tr><td>312×156</td><td>104×104</td><td>6（3×2）</td><td>横向 3 块、纵向 2 块，全部整板</td><td>约 81 × 40.6 cm</td></tr>
+                <tr><td>416×416</td><td>104×104</td><td>16（4×4）</td><td>16 块整板</td><td>约 108 × 108 cm</td></tr>
+                <tr><td>130×130</td><td>52×52</td><td>9（3×3）</td><td>8 块整板 + 1 块 26×26 余数块</td><td>约 34 × 34 cm</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h4>结果与状态</h4>
+          <p>项目进入"已分板"展示模式：总览可切单块，图例显示全图用量，并可按块查看分块用量。关闭分板后回到整图视图，格阵与配色不变。</p>
+          <h4>异常</h4>
+          <p>块数超过 64 块时提示"分板过细，建议改用更大底板"<code>[Assumption, TBD]</code>；余数块不允许通过补空位凑成整板，避免用量虚增；单块导出必须携带全局坐标与块编号，防止拼错位置。</p>
+        </div>
+      </div>
+
+      <div class="feature" id="feature-offline">
+        <div class="feature-head">
+          <span class="feature-id">FR-13</span>
+          <div><h3>离线与混合应用运行</h3><p>断网可用，并能直接装进安卓应用外壳</p></div>
+        </div>
+        <div class="feature-body">
+          <h4>目的</h4>
+          <p>产品定位是本地工具，不应依赖网络；同时要为后续打包成安卓混合应用留出运行条件，避免上线前才发现"必须联网"或"相册打不开"。</p>
+          <h4>规则</h4>
+          <ul>
+            <li>全部功能在断网状态下可用；页面不加载外部字体、脚本、样式或图片。</li>
+            <li>相册与拍照入口使用系统文件能力；在混合应用外壳中同样可调用相机与相册<code>[Assumption, TBD]</code>。</li>
+            <li>系统返回键 / 侧滑手势优先关闭抽屉或返回上一步；只有处于空项目时才退出。</li>
+            <li>导出文件可被系统分享，或保存到设备下载目录；不依赖浏览器专属下载行为。</li>
+            <li>内存峰值按"4096px 长边源图 + 416×416 格阵"控制；超限时按 FR-04 的降级策略处理。</li>
+          </ul>
+          <h4>结果与状态</h4>
+          <p>无网络时功能与在线状态完全一致；在混合应用外壳中，页面无外部请求，冷启动不出现空白等待。</p>
+          <h4>异常</h4>
+          <p>外壳未授予相机/存储权限时，提示去系统设置授权；不支持文件分享的外壳降级为"保存到应用目录"，并说明位置。</p>
+        </div>
+      </div>
+
+      <section class="doc" id="rules">
+        <div class="sec-head"><span class="sec-num">06</span><h2>共享规则与异常</h2></div>
+        <p class="sec-kicker">跨模块复用的定义只在这里写一次，功能章节只引用编号</p>
+
+        <p class="lead">以下 12 条规则是产品的"同一份真相"：色号怎么匹配、用量怎么算、留边怎么处理、分板怎么切、导出怎么分页。任何功能章节与本节冲突时，以本节为准。</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>编号</th><th>规则</th><th>核心定义</th></tr></thead>
+            <tbody>
+              <tr><td>SR-01</td><td>规格与底板</td><td>5mm 预设 14/29/58/87 格；2.6mm 预设 52/78/104/156 格；自定义 8–416 格；超单板进入分板</td></tr>
+              <tr><td>SR-02</td><td>像素化与匹配</td><td>区域平均降采样 + CIE Lab 感知色差；并列取色号靠前者；结果确定</td></tr>
+              <tr><td>SR-03</td><td>限色</td><td>默认 24 色、范围 8–64；超限按用量降序保留；锁定必留；排除后重匹配</td></tr>
+              <tr><td>SR-04</td><td>空位与透明</td><td>alpha &lt; 10% 为空位；不计用量；与白色豆必须可区分</td></tr>
+              <tr><td>SR-05</td><td>留边</td><td>默认 2 格、范围 0–3；只影响排版，不改变目标格数，不计用量</td></tr>
+              <tr><td>SR-06</td><td>用量计算</td><td>1 格 = 1 颗；空位不计；图例按用量降序、色号升序</td></tr>
+              <tr><td>SR-07</td><td>图纸标注</td><td>行列坐标、10 格辅助线（≤29 格用 5 格）、格内色号阈值 14px</td></tr>
+              <tr><td>SR-08</td><td>导出</td><td>PNG ≤ 4096px；PDF A4 分页、单格 4/5/6mm、页间重叠 1 格；CSV 带 BOM</td></tr>
+              <tr><td>SR-09</td><td>本地与隐私</td><td>图片与格阵不出本机；无网络请求；进入即告知</td></tr>
+              <tr><td>SR-10</td><td>混合应用运行</td><td>单文件离线、无 CDN、无外部字体；系统相册/相机可用</td></tr>
+              <tr><td>SR-11</td><td>移动端布局</td><td>&lt; 768px 单列；44×44px 触控；双指缩放；适配安全区</td></tr>
+              <tr><td>SR-12</td><td>分板与拼接</td><td>全局唯一格阵；R#C# 编号；全局坐标；接缝对位；分块用量可核对</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub">SR-01 规格与底板</h3>
+        <p>预设值只用于快捷选择，实际写入项目的是"豆径 + 行数 + 列数 + 底板钉数"四个值。任何一边超过底板钉数时，项目自动标记为分板模式；格数超过 416 或低于 8 时阻止生成。切换规格会重新生成格阵，手动修改失效，必须先确认。</p>
+
+        <h3 class="sub">SR-02 像素化与色号匹配</h3>
+        <p>降采样取目标格覆盖区域的平均颜色（按 alpha 加权），避免最近邻带来的锯齿噪点。匹配在 CIE Lab 空间计算感知色差，取 MARD 291 中最小者；色差并列时取色号序列靠前者。同一源图、同一取景、同一规格、同一限色参数，重复生成的结果必须逐格一致。</p>
+
+        <h3 class="sub">SR-03 限色</h3>
+        <p>最大色数默认 24，范围 8–64。超限时按"当前用量颗数"降序保留；用量并列按色号升序。用户锁定的色号无条件保留，即使用量排名在阈值之外；被排除的色号不再参与匹配。锁定数超过上限时不自动解锁，要求用户显式处理。</p>
+
+        <h3 class="sub">SR-04 空位与透明</h3>
+        <p>源像素 alpha 低于 10% 的格写入"空位"：不放豆、不计用量、不印色号。空位在图纸中以浅灰白底 + 细网格呈现，必须与白色豆（如 H2 #FFFFFF）在视觉上可区分。空位不参与限色，也不计入总颗数。</p>
+
+        <h3 class="sub">SR-05 留边</h3>
+        <p>图纸四周留边默认 2 格，可调 0–3。留边只影响图纸排版与熨烫安全边，不改变目标格数、不增加用量。页眉中的成品尺寸按目标格数 × 豆径计算，不含留边。</p>
+
+        <h3 class="sub">SR-06 用量计算</h3>
+        <p>用量 = 该色号在格阵中出现的格数，1 格 = 1 颗。总颗数 = 各色用量之和，空位不计。图例按用量降序、并列按色号升序。分板模式下，全图用量与分块用量同时输出，且分块之和必须等于全图合计。</p>
+
+        <h3 class="sub">SR-07 图纸标注</h3>
+        <p>行号在图纸上方，列号在左侧。每 10 格一条加粗辅助线；格数不超过 29 的规格改为每 5 格，避免辅助线过密。格内色号仅在单格显示尺寸 ≥ 14px 时绘制；低于阈值自动隐藏并提示放大或导出查看。空位不印色号。</p>
+
+        <h3 class="sub">SR-08 导出</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>格式</th><th>分页与尺寸</th><th>必备内容</th><th>命名</th></tr></thead>
+            <tbody>
+              <tr><td>PNG</td><td>单张，长边 ≤ 4096px</td><td>页眉、坐标、辅助线、格内色号、图例</td><td>标题_规格_日期.png</td></tr>
+              <tr><td>PDF</td><td>A4 纵向；单格 4/5/6mm；页间重叠 1 格；四角定位标记</td><td>总览页（分板时）、逐块图纸、末页用量表</td><td>标题_规格_日期.pdf</td></tr>
+              <tr><td>CSV</td><td>单文件，UTF-8 带 BOM</td><td>色号、HEX、色系、用量、占比；分板时含块编号与小计</td><td>标题_规格_用量.csv</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 class="sub">SR-09 本地与隐私</h3>
+        <p>源图、格阵、配色与导出文件只在本机内存与本地存储中处理，不发起任何网络请求，不设账号。首次进入即展示一句"图片只在本机处理，不会上传"；配色旁标注"屏幕参考色，采购前请核对实体色卡"。</p>
+
+        <h3 class="sub">SR-10 混合应用运行约束</h3>
+        <p>产品必须是可离线运行的自包含页面：不依赖 CDN、外部字体、外部脚本或后端接口。相册与拍照通过系统文件能力调用；系统返回键优先关闭抽屉或返回上一步；导出文件可被系统分享或保存。内存峰值按 4096px 长边源图与 416×416 格阵控制。</p>
+
+        <h3 class="sub">SR-11 移动端布局</h3>
+        <p>视口小于 768px 时进入单列：画布约占 50–55vh，参数收进底部三页签抽屉，主操作固定在底部。所有触控目标不小于 44×44px，相邻间距不小于 8px。不依赖 hover；画布支持双指缩放与单指拖移，并适配刘海与手势条安全区。</p>
+
+        <h3 class="sub">SR-12 分板与拼接</h3>
+        <p>分板由格阵与底板钉数推导，不作为独立对象编辑。切分顺序从上到下、从左到右，块编号 <code>R{行}C{列}</code>；块间不重复豆、不裁豆，最后一块允许为余数块并标注实际格数。块内坐标沿用全局行列号，页眉标注本块的全局行范围与列范围。接缝侧印对位箭头与沿边色带。分块用量之和必须等于全图用量；单块导出必须携带块编号与全局坐标。规模上限 416×416 格。</p>
+      </section>
+
+      <section class="doc" id="open">
+        <div class="sec-head"><span class="sec-num">07</span><h2>待决问题与假设</h2></div>
+        <p class="sec-kicker">只列会改变范围或实现的未决项</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>编号</th><th>问题</th><th>当前处理</th><th>影响</th></tr></thead>
+            <tbody>
+              <tr><td>Q-01</td><td>背景自动抠图是否进入 P0</td><td>P0 只做手动去底（吸管 + 容差）；自动抠图列为 P1 <code>[TBD]</code></td><td>影响 P0 工期与结果质量预期</td></tr>
+              <tr><td>Q-02</td><td>是否支持 Hama / Perler / Artkal 色卡</td><td>v1 仅 MARD 291；多品牌列入 P1 <code>[TBD]</code></td><td>影响跨品牌用户的适配成本</td></tr>
+              <tr><td>Q-03</td><td>PDF 是否要求 1:1 毫米精度打印</td><td>提供单格 4/5/6mm 参数，但是否校准则由打印机决定 <code>[Assumption, TBD]</code></td><td>影响"打印后直接垫板"的可用性</td></tr>
+              <tr><td>Q-04</td><td>HEIC 图片支持</td><td>按运行环境能力决定，失败时提示转 JPG <code>[Assumption, TBD]</code></td><td>影响 iPhone 用户的首次成功率</td></tr>
+              <tr><td>Q-05</td><td>是否需要多项目保存</td><td>P0 仅保存最近一个项目 <code>[Assumption, TBD]</code></td><td>影响是否需要项目列表与命名管理</td></tr>
+              <tr><td>Q-06</td><td>抖动是否默认关闭</td><td>默认关闭；开启后图上标注"已抖动"</td><td>影响色数与拼接难度</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout assume"><span class="label">假设清单</span>单文件超过 20MB 时的提示阈值、PDF 分页上限 200 页、单项目保存策略、相册与相机在混合外壳中的可用性，均为待验证假设，已在对应章节标注 <code>[Assumption, TBD]</code>。这些值不作为验收承诺。</div>
+      </section>
+
+      <section class="doc" id="glossary">
+        <div class="sec-head"><span class="sec-num">08</span><h2>术语表</h2></div>
+        <p class="sec-kicker">避免"格 / 钉 / 颗 / 块"混用</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>术语</th><th>定义</th></tr></thead>
+            <tbody>
+              <tr><td>拼豆</td><td>一种热熔塑料小珠，按图纸摆放在底板上，熨烫后粘连成图案。</td></tr>
+              <tr><td>豆径</td><td>单颗拼豆的直径。常见 5mm（标准豆 / midi）、2.6mm（迷你豆 / mini）、1.2mm（微型豆 / micro）。</td></tr>
+              <tr><td>钉数 / 钉位</td><td>底板上可放豆的凸钉数量，按"行 × 列"标注，如 29×29。决定一块板能放多少格。</td></tr>
+              <tr><td>格</td><td>图纸中的一个像素单元，对应底板上的一个钉位、一颗豆。</td></tr>
+              <tr><td>色号</td><td>MARD 色卡中的颜色编号，如 A1、B12、F4；本产品所有配色与用量均以色号为单位。</td></tr>
+              <tr><td>色系</td><td>色号首字母分组，MARD 291 含 A、B、C、D、E、F、G、H、M、P、Q、R、T、Y、ZG 共 15 个色系。</td></tr>
+              <tr><td>空位</td><td>该格不放豆，对应源图的透明区域或用户擦除的格；不计用量、不印色号。</td></tr>
+              <tr><td>留边</td><td>图纸/成品四周预留的空格，默认 2 格，用于熨烫与取件时的安全边。</td></tr>
+              <tr><td>分板</td><td>图纸格数超过单块底板钉数时，按底板尺寸切分成多块分别拼装。</td></tr>
+              <tr><td>块编号</td><td>分板后的块标识 <code>R{行}C{列}</code>，自左上角开始，先横向后纵向。</td></tr>
+              <tr><td>拼接总览</td><td>缩略全图叠加分块网格的页面，标注块编号、格数与颗数，作为拼装顺序依据。</td></tr>
+              <tr><td>接缝</td><td>相邻两块底板拼合处的边界。图纸在接缝侧印对位箭头与沿边色带。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="doc" id="sample">
+        <div class="sec-head"><span class="sec-num">09</span><h2>导出图纸样例</h2></div>
+        <p class="sec-kicker">以 29 × 29 / 2.6mm 爱心为例，核对最终图纸的排版要素</p>
+
+        <p>下例是按本 PRD 的输出规则排布的一张图纸：页眉给规格、成品尺寸与用量；图纸区带行列坐标、每 5 格辅助线与格内色号；页脚图例按用量降序列出可采购色号与占比。样例固定为 29×29、2.6mm、5 色 413 颗，只用于核对版式，不代表真实图片处理结果。</p>
+
+        <div class="sheet-wrap">
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <div class="sheet-kicker">拼豆图纸 · A4 纵向 · 单格 5mm</div>
+                <h3>爱心 · 29 × 29 · 2.6mm</h3>
+              </div>
+              <div class="sheet-meta">
+                <div><span>成品</span><b>7.5 × 7.5 cm</b></div>
+                <div><span>色数</span><b id="exportColors">5</b></div>
+                <div><span>总颗数</span><b id="exportTotal">413</b></div>
+              </div>
+            </div>
+            <div class="sheet-canvas">
+              <canvas id="exportCanvas" width="900" height="900" aria-label="导出图纸样例：29乘29像素爱心，含行列坐标、辅助线与格内色号"></canvas>
+            </div>
+            <div class="sheet-foot">
+              <div class="sheet-legend" id="exportLegend"></div>
+              <div class="sheet-page">第 1 / 1 页<br>空位不印色号 · 屏幕参考色，采购前请核对实体色卡</div>
+            </div>
+          </div>
+        </div>
+        <p class="sheet-caption">示意：导出页的排版样例。PDF 为 A4 纵向分页，单格 4 / 5 / 6mm 可选；PNG 为同一版式的单张图。</p>
+
+        <h3 class="sub">9.1 样例的导出设置</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>设置项</th><th>样例值</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>规格</td><td>29 × 29 格，2.6mm 迷你豆</td><td>满板 841 钉；成品约 7.5 × 7.5 cm</td></tr>
+              <tr><td>色卡与限色</td><td>MARD 291 / 5 色</td><td>低于默认 24 色上限，无需二次收敛</td></tr>
+              <tr><td>留边</td><td>0 格（满板样例）</td><td>实际项目默认 2 格，仅在四周增加空位行列，不计用量</td></tr>
+              <tr><td>PDF 单格</td><td>5mm</td><td>可切 4 / 6mm；页间重叠 1 格并带定位标记</td></tr>
+              <tr><td>图例排序</td><td>用量降序，并列按色号升序</td><td>含色号、HEX、颗数与占比</td></tr>
+              <tr><td>页脚</td><td>页码 + 空位说明 + 色差提示</td><td>与 SR-04 / SR-07 / SR-09 一致</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="sub">9.2 分板项目的页序</h3>
+        <p>格数超过单板时，同一套版式按下列顺序出页。单块页沿用全局坐标，并在页眉标注本块的全局行列范围，避免跨块数格出错。</p>
+        <ol>
+          <li><strong>拼接总览页</strong>：缩略全图叠加分块网格，逐块标注 R#C#、格数、颗数与建议拼接顺序。</li>
+          <li><strong>单块图纸页</strong>：按 R1C1 → RnCn 逐块输出；接缝侧印对位箭头与沿边色带，页眉标注"本块为全局第 a–b 行、c–d 列"。</li>
+          <li><strong>用量汇总页</strong>：全图按色号汇总，并附"块 × 色号"小计；分块之和必须等于全图合计。</li>
+        </ol>
+
+        <div class="callout decision"><span class="label">样例覆盖的规则</span>页眉与坐标、辅助线对应 SR-07；图例与用量对应 SR-06；空位样式对应 SR-04；分页与页间重叠对应 SR-08；分板页序与全局坐标对应 SR-12。样例不替代导出设置项，实际取值随项目变化。</div>
+      </section>
+
+      <footer style="padding:40px 0 10px;color:var(--ink-3);font-size:12.5px;line-height:1.7">
+        <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;border-top:1px solid var(--line);padding-top:18px">
+          <div>拼豆像素化图片编辑工具 · 产品需求文档 v1.0 · 评审中</div>
+          <div>色卡基准：MARD 291 色 · 数据边界：纯本地 · 打印：A4 / 浏览器另存 PDF</div>
+        </div>
+      </footer>
+
+<!--PART5-->
+    </div>
+  </main>
+</div>
+
+<script>
+/* ===== MARD 291 色卡（用户提供的颜色规范，压缩内嵌） ===== */
+const MARD_COLORS = [["A1","#F9F0CD","A"],["A2","#FBFBD4","A"],["A3","#FAFC9F","A"],["A4","#FFE953","A"],["A5","#F4D738","A"],["A6","#FDAD49","A"],["A7","#FF7C2F","A"],["A8","#EACA49","A"],["A9","#FF995A","A"],["A10","#FF9D55","A"],["A11","#FFDD99","A"],["A12","#FCB58F","A"],["A13","#FFBB59","A"],["A14","#FF6D40","A"],["A15","#FDFF44","A"],["A16","#FEF9AE","A"],["A17","#FFE36E","A"],["A18","#FECF98","A"],["A19","#FD7B72","A"],["A20","#EFCD67","A"],["A21","#FFE395","A"],["A22","#FFF3A4","A"],["A23","#F3D5BF","A"],["A24","#FBF8C9","A"],["A25","#FFD67D","A"],["A26","#FFBB27","A"],["B1","#E6EE32","B"],["B2","#5BE419","B"],["B3","#7CEE9D","B"],["B4","#1EF942","B"],["B5","#00BD35","B"],["B6","#5AE8BA","B"],["B7","#03AC88","B"],["B8","#029D26","B"],["B9","#26523A","B"],["B10","#95D3C2","B"],["B11","#5D722A","B"],["B12","#156F40","B"],["B13","#D9F794","B"],["B14","#ADE945","B"],["B15","#2E5132","B"],["B16","#C6ED9C","B"],["B17","#9BB13A","B"],["B18","#E6EE49","B"],["B19","#25B88C","B"],["B20","#C2F0CC","B"],["B21","#146A6B","B"],["B22","#0B3C43","B"],["B23","#303921","B"],["B24","#EEFCA5","B"],["B25","#4E846D","B"],["B26","#8C7A36","B"],["B27","#D1DCC1","B"],["B28","#9EE5B9","B"],["B29","#C5E254","B"],["B30","#ECFBD0","B"],["B31","#C4E6B5","B"],["B32","#9BAB5A","B"],["C1","#E8FFE7","C"],["C2","#BCF9F6","C"],["C3","#A0E2FB","C"],["C4","#42CCFF","C"],["C5","#01ACEB","C"],["C6","#50A9F0","C"],["C7","#0188D3","C"],["C8","#1054C0","C"],["C9","#314BCA","C"],["C10","#3EBCE2","C"],["C11","#03B9B9","C"],["C12","#1C334D","C"],["C13","#CDE8FF","C"],["C14","#D5FDFF","C"],["C15","#23C4C6","C"],["C16","#1757A8","C"],["C17","#50D3EC","C"],["C18","#1C3344","C"],["C19","#1787A2","C"],["C20","#0082BE","C"],["C21","#BEDDFF","C"],["C22","#67B4BE","C"],["C23","#C2DCEB","C"],["C24","#7DC4FF","C"],["C25","#A9E5E5","C"],["C26","#2F99B3","C"],["C27","#EBF5FC","C"],["C28","#BBCFED","C"],["C29","#4B5BA3","C"],["D1","#AEB4F2","D"],["D2","#858EDD","D"],["D3","#3054AF","D"],["D4","#182A84","D"],["D5","#B843C5","D"],["D6","#AC7BDE","D"],["D7","#6E399A","D"],["D8","#E2D3FF","D"],["D9","#D5B9F8","D"],["D10","#361B50","D"],["D11","#B9BAE1","D"],["D12","#DE9AD4","D"],["D13","#B90295","D"],["D14","#8B279B","D"],["D15","#2F1F90","D"],["D16","#E2E1EE","D"],["D17","#C4D4F6","D"],["D18","#A45EC7","D"],["D19","#D8C3D7","D"],["D20","#9C32B2","D"],["D21","#9A009B","D"],["D22","#333995","D"],["D23","#EADAFC","D"],["D24","#7786E5","D"],["D25","#484FC7","D"],["D26","#E9C3F6","D"],["E1","#FDD3CC","E"],["E2","#FECDDF","E"],["E3","#FF97C3","E"],["E4","#E8649E","E"],["E5","#F551A2","E"],["E6","#FF346B","E"],["E7","#C63578","E"],["E8","#FFDBE9","E"],["E9","#E970CC","E"],["E10","#D33893","E"],["E11","#FCDDD2","E"],["E12","#FFA1C5","E"],["E13","#B6006D","E"],["E14","#FFD1BA","E"],["E15","#F2CFD0","E"],["E16","#FFECDE","E"],["E17","#FFE2EA","E"],["E18","#FFC9D6","E"],["E19","#FFD2E7","E"],["E20","#D8C7D1","E"],["E21","#BD9DA1","E"],["E22","#CC78A7","E"],["E23","#937A8D","E"],["E24","#F6E4F9","E"],["F1","#FD957B","F"],["F2","#FC3D45","F"],["F3","#F74941","F"],["F4","#FC283C","F"],["F5","#D80127","F"],["F6","#B0443D","F"],["F7","#971937","F"],["F8","#BC0127","F"],["F9","#E2677A","F"],["F10","#A74D22","F"],["F11","#6F201F","F"],["F12","#FD4D6A","F"],["F13","#DD422F","F"],["F14","#FFA9AD","F"],["F15","#C80020","F"],["F16","#FFD9C8","F"],["F17","#F79B71","F"],["F18","#D37C46","F"],["F19","#C1444A","F"],["F20","#CD9391","F"],["F21","#F4B1B4","F"],["F22","#FFD0CB","F"],["F23","#F57E66","F"],["F24","#FCC1C4","F"],["F25","#E54B4F","F"],["G1","#FFE2CE","G"],["G2","#FFCAAA","G"],["G3","#F4C3A5","G"],["G4","#E1B383","G"],["G5","#ED9435","G"],["G6","#F59734","G"],["G7","#9D5B3E","G"],["G8","#592A21","G"],["G9","#E6B483","G"],["G10","#C88135","G"],["G11","#E0C593","G"],["G12","#EBBB83","G"],["G13","#B7714A","G"],["G14","#8D614C","G"],["G15","#FCF9E0","G"],["G16","#F2D9BA","G"],["G17","#56403C","G"],["G18","#FFE4CC","G"],["G19","#E1943A","G"],["G20","#A94023","G"],["G21","#CB8E77","G"],["H1","#E2E2E2","H"],["H2","#FFFFFF","H"],["H3","#B3B3B3","H"],["H4","#868686","H"],["H5","#474747","H"],["H6","#2C2C2C","H"],["H7","#000000","H"],["H8","#E7D6DB","H"],["H9","#E4E7E3","H"],["H10","#EEE9EA","H"],["H11","#CECDD5","H"],["H12","#FFF5ED","H"],["H13","#F3E1C9","H"],["H14","#CFD7D3","H"],["H15","#98A6A8","H"],["H16","#3B2F23","H"],["H17","#F1EDED","H"],["H18","#FFFDF0","H"],["H19","#F6EFE2","H"],["H20","#949FA3","H"],["H21","#F7F3E4","H"],["H22","#CACAD5","H"],["H23","#9A9D94","H"],["M1","#BCC6B8","M"],["M2","#8AA385","M"],["M3","#697D80","M"],["M4","#DACEBE","M"],["M5","#D0CCAA","M"],["M6","#B0A782","M"],["M7","#B4A497","M"],["M8","#B38281","M"],["M9","#A58767","M"],["M10","#C5B1BC","M"],["M11","#9F7494","M"],["M12","#644749","M"],["M13","#D19066","M"],["M14","#C77361","M"],["M15","#757D7B","M"],["P1","#FCF8F9","P"],["P2","#BDA9AB","P"],["P3","#AEDDA9","P"],["P4","#FDA49E","P"],["P5","#EC8D3D","P"],["P6","#60CFA8","P"],["P7","#EB9271","P"],["P8","#F0D958","P"],["P9","#D9D9D9","P"],["P10","#D5C8E9","P"],["P11","#F3ECC8","P"],["P12","#E6EEF1","P"],["P13","#A9CBF1","P"],["P14","#3177B0","P"],["P15","#668575","P"],["P16","#FFBE46","P"],["P17","#FFA324","P"],["P18","#FEB89F","P"],["P19","#FFE0E8","P"],["P20","#FEBECF","P"],["P21","#ECBEC0","P"],["P22","#E4A89E","P"],["P23","#A56269","P"],["Q1","#F2A5E8","Q"],["Q2","#73B29E","Q"],["Q3","#FFFF00","Q"],["Q4","#FFEBFA","Q"],["Q5","#4F5E5B","Q"],["R1","#D50E21","R"],["R2","#F92E83","R"],["R3","#FD8225","R"],["R4","#F8EC31","R"],["R5","#34C75B","R"],["R6","#25B891","R"],["R7","#17779D","R"],["R8","#1B60C3","R"],["R9","#9A56B4","R"],["R10","#FFDB4D","R"],["R11","#FFEBFA","R"],["R12","#D8D5CE","R"],["R13","#55514C","R"],["R14","#9EE4DF","R"],["R15","#77CEE9","R"],["R16","#3DCFCA","R"],["R17","#4A867A","R"],["R18","#7FCD9D","R"],["R19","#CDE55D","R"],["R20","#E8C7B4","R"],["R21","#AD6F3C","R"],["R22","#6C372F","R"],["R23","#FEB872","R"],["R24","#F2C1C0","R"],["R25","#C9675D","R"],["R26","#D293BE","R"],["R27","#EA8CB1","R"],["R28","#9C87D6","R"],["T1","#E2DFD7","T"],["Y1","#FD6FB4","Y"],["Y2","#FEB481","Y"],["Y3","#D7FAA0","Y"],["Y4","#8BDBFA","Y"],["Y5","#E987EA","Y"],["ZG1","#DAABB3","ZG"],["ZG2","#D6AA87","ZG"],["ZG3","#C1BD8D","ZG"],["ZG4","#96869F","ZG"],["ZG5","#8490A6","ZG"],["ZG6","#94BFE2","ZG"],["ZG7","#E2A9D2","ZG"],["ZG8","#AB91C0","ZG"]];
+const MARD_BY_CODE = MARD_COLORS.reduce((o, c) => { o[c[0]] = c[1]; return o; }, {});
+
+/* ===== 示意图案：29×29 像素爱心 ===== */
+function buildHeart(n){
+  const fill = {main:'F4', dark:'F5', light:'E6', outline:'H5', shine:'H2', spark:'A5'};
+  const grid = Array.from({length:n}, () => Array(n).fill(null));
+  const inside = (r,c) => {
+    const x = (c - (n-1)/2) / ((n-1)/2) * 1.32;
+    const y = ((n-1)/2 - r) / ((n-1)/2) * 1.32;
+    return Math.pow(x*x + y*y - 1, 3) - x*x*Math.pow(y,3) <= 0;
+  };
+  for(let r=0;r<n;r++){
+    for(let c=0;c<n;c++){
+      if(!inside(r,c)) continue;
+      const edge = !inside(r-1,c) || !inside(r+1,c) || !inside(r,c-1) || !inside(r,c+1);
+      let code = fill.main;
+      if(edge) code = fill.outline;
+      else if(r > n*0.62 && c > n*0.5) code = fill.dark;
+      else if((r+c) < n*0.62 && r < n*0.45) code = fill.light;
+      grid[r][c] = code;
+    }
+  }
+  // 高光与外部闪点
+  [[8,9],[9,9],[8,10]].forEach(([r,c]) => { if(grid[r] && grid[r][c]) grid[r][c] = fill.shine; });
+  [[5,22],[6,23],[7,22],[6,21]].forEach(([r,c]) => { if(grid[r] && !grid[r][c]) grid[r][c] = fill.spark; });
+  return grid;
+}
+
+function luminance(hex){
+  const r = parseInt(hex.slice(1,3),16)/255, g = parseInt(hex.slice(3,5),16)/255, b = parseInt(hex.slice(5,7),16)/255;
+  return 0.2126*r + 0.7152*g + 0.0722*b;
+}
+
+function drawPattern(canvas, grid, opts={}){
+  const n = grid.length, ctx = canvas.getContext('2d');
+  const marginL = opts.axes === false ? 10 : 46, marginT = opts.axes === false ? 10 : 40;
+  const pad = 12;
+  const cell = Math.floor(Math.min((canvas.width - marginL - pad) / n, (canvas.height - marginT - pad) / n));
+  const ox = marginL, oy = marginT;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#FBFAF6';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  for(let r=0;r<n;r++){
+    for(let c=0;c<n;c++){
+      const code = grid[r][c];
+      const x = ox + c*cell, y = oy + r*cell;
+      if(!code){
+        ctx.fillStyle = '#F4F1E9';
+        ctx.fillRect(x,y,cell,cell);
+        ctx.fillStyle = '#D9D4C6';
+        ctx.fillRect(x+cell/2-0.5,y+cell/2-0.5,1,1);
+        continue;
+      }
+      const hex = MARD_BY_CODE[code] || '#CCCCCC';
+      ctx.fillStyle = hex;
+      ctx.fillRect(x,y,cell,cell);
+      if(opts.codes !== false && cell >= 14){
+        ctx.fillStyle = luminance(hex) > 0.62 ? '#1F2421' : '#FFFFFF';
+        ctx.font = `600 ${Math.max(7, Math.min(10, cell*0.42))}px ui-monospace, Consolas, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(code, x + cell/2, y + cell/2 + 0.5);
+      }
+    }
+  }
+
+  // 网格线
+  ctx.lineWidth = 1;
+  for(let i=0;i<=n;i++){
+    const bold = i>0 && i%10===0;
+    ctx.strokeStyle = bold ? '#00000066' : '#00000018';
+    ctx.lineWidth = bold ? 2 : 1;
+    const x = ox + i*cell, y = oy + i*cell;
+    ctx.beginPath(); ctx.moveTo(x, oy); ctx.lineTo(x, oy + n*cell); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, y); ctx.lineTo(ox + n*cell, y); ctx.stroke();
+  }
+  ctx.strokeStyle = '#00000055'; ctx.lineWidth = 2;
+  ctx.strokeRect(ox-1, oy-1, n*cell+2, n*cell+2);
+
+  if(opts.axes === false) return;
+
+  // 坐标轴：每 5 格标注
+  ctx.fillStyle = '#78817B';
+  ctx.font = '600 10px ui-monospace, Consolas, monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  for(let c=5;c<=n;c+=5){
+    ctx.fillText(String(c), ox + (c-0.5)*cell, oy - 6);
+  }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for(let r=5;r<=n;r+=5){
+    ctx.fillText(String(r), ox - 8, oy + (r-0.5)*cell);
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillStyle = '#4A534D';
+  ctx.font = '700 11px system-ui, sans-serif';
+  ctx.fillText('列 →', ox, 8);
+  ctx.save();
+  ctx.translate(12, oy + n*cell);
+  ctx.rotate(-Math.PI/2);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillText('行 ↓', 0, 0);
+  ctx.restore();
+}
+
+function drawThumb(canvas, grid){
+  drawPattern(canvas, grid, {axes:false, codes:false});
+}
+
+function countColors(grid){
+  const m = new Map();
+  grid.forEach(row => row.forEach(code => {
+    if(!code) return;
+    m.set(code, (m.get(code)||0) + 1);
+  }));
+  return [...m.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]));
+}
+
+function renderLegend(){
+  const grid = buildHeart(29);
+  const counts = countColors(grid);
+  const box = document.getElementById('patternLegend');
+  box.innerHTML = counts.map(([code,count]) => `
+    <div class="leg-item">
+      <i style="background:${MARD_BY_CODE[code]}"></i>
+      <div><span class="code">${code}</span><span class="hex">${MARD_BY_CODE[code]}</span></div>
+      <span class="n">${count}</span>
+    </div>`).join('');
+  const total = counts.reduce((s,c) => s+c[1], 0);
+  document.getElementById('legendTotal').textContent = total.toLocaleString('en-US');
+  document.getElementById('legendColors').textContent = counts.length;
+  const dl = document.getElementById('deskLegend');
+  if(dl){
+    dl.innerHTML = counts.slice(0,6).map(([code,count]) => `
+      <div class="dw-row"><span><i style="background:${MARD_BY_CODE[code]}"></i>${code}</span><span>${count}</span></div>`).join('');
+  }
+}
+
+function renderBoards(){
+  const map = document.getElementById('boardMap');
+  if(!map) return;
+  const rows = 4, cols = 4, board = 104, beads = board*board;
+  map.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  let html = '';
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      html += `<div class="board-cell"><b>R${r+1}C${c+1}</b><span class="sz">${board}×${board}</span><span class="sz">${beads.toLocaleString('en-US')} 颗</span></div>`;
+    }
+  }
+  map.innerHTML = html;
+}
+
+function renderExportSample(){
+  const grid = buildHeart(29);
+  const counts = countColors(grid);
+  const total = counts.reduce((s,c) => s + c[1], 0);
+  const cvs = document.getElementById('exportCanvas');
+  if(cvs) drawPattern(cvs, grid);
+  const leg = document.getElementById('exportLegend');
+  if(leg){
+    leg.innerHTML = counts.map(([code,count]) => `
+      <div class="sheet-leg">
+        <i style="background:${MARD_BY_CODE[code]}"></i>
+        <b>${code}</b>
+        <span>${MARD_BY_CODE[code]} · ${(count / total * 100).toFixed(1)}%</span>
+      </div>`).join('') + `
+      <div class="sheet-leg"><i style="background:#F4F1E9;border:1px dashed #D9D4C6"></i><b>空位</b><span>0 颗 · 不印色号</span></div>`;
+  }
+  const t = document.getElementById('exportTotal');
+  if(t) t.textContent = total.toLocaleString('en-US');
+  const c = document.getElementById('exportColors');
+  if(c) c.textContent = counts.length;
+}
+
+function renderCoverBeads(){
+  const box = document.getElementById('coverBeads');
+  if(!box) return;
+  const codes = ['A5','B5','C5','D2','E5','F4','G5','H5','M2','P6','Q1','R6','Y1','ZG6','T1','F5','C8','B2'];
+  box.innerHTML = codes.map(code => `<i style="background:${MARD_BY_CODE[code] || '#ccc'}"></i>`).join('');
+}
+
+/* ===== 目录高亮与移动端抽屉 ===== */
+function initNav(){
+  const links = [...document.querySelectorAll('.toc a')];
+  const targets = links.map(a => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+  if('IntersectionObserver' in window){
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if(!entry.isIntersecting) return;
+        links.forEach(l => l.classList.remove('active'));
+        const link = links.find(l => l.getAttribute('href') === '#' + entry.target.id);
+        if(link) link.classList.add('active');
+      });
+    }, {rootMargin:'-45% 0px -50% 0px', threshold:0});
+    targets.forEach(t => io.observe(t));
+  }
+  const toggle = document.getElementById('tocToggle');
+  const toc = document.getElementById('toc');
+  if(toggle && toc){
+    toggle.addEventListener('click', () => {
+      const open = toc.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    toc.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+      toc.classList.remove('open');
+      toggle.setAttribute('aria-expanded','false');
+    }));
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const grid = buildHeart(29);
+  renderCoverBeads();
+  renderLegend();
+  renderBoards();
+  renderExportSample();
+  const pc = document.getElementById('patternCanvas');
+  if(pc) drawPattern(pc, grid);
+  const pcThumb = document.getElementById('phoneCanvas');
+  if(pcThumb) drawThumb(pcThumb, grid);
+  const dc = document.getElementById('deskCanvas');
+  if(dc) drawThumb(dc, grid);
+  initNav();
+});
+</script>
+</body>
+</html>
